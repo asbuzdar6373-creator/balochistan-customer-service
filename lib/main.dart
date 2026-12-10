@@ -14,9 +14,7 @@ String makeEmail(String phone) {
   String p = phone.replaceAll(RegExp(r'[^0-9]'), '');
   if (p.startsWith('0')) {
     p = '92${p.substring(1)}';
-  } else if (p.startsWith('92')) {
-    // Already has Pakistan country code.
-  } else {
+  } else if (!p.startsWith('92')) {
     p = '92$p';
   }
   return '$p@bcs-login.com';
@@ -263,8 +261,14 @@ class _HomePageState extends State<HomePage> {
         selectedIndex: page,
         onDestinationSelected: (i) => setState(() => page = i),
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.home), label: 'Home'),
-          NavigationDestination(icon: Icon(Icons.build), label: 'Repair'),
+          NavigationDestination(
+            icon: Icon(Icons.home),
+            label: 'Home',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.build),
+            label: 'Repair',
+          ),
           NavigationDestination(
             icon: Icon(Icons.shopping_bag),
             label: 'Accessories',
@@ -279,47 +283,134 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
-class HomeContent extends StatelessWidget {
+class HomeContent extends StatefulWidget {
   const HomeContent({super.key});
 
   @override
+  State<HomeContent> createState() => _HomeContentState();
+}
+
+class _HomeContentState extends State<HomeContent> {
+  final searchController = TextEditingController();
+
+  final List<Map<String, dynamic>> products = [
+    {'name': 'Mobile Chargers', 'price': 1200, 'icon': Icons.charging_station},
+    {'name': 'Charging Cables', 'price': 400, 'icon': Icons.cable},
+    {'name': 'Handsfree', 'price': 700, 'icon': Icons.headphones},
+    {'name': 'Mobile Covers', 'price': 500, 'icon': Icons.phone_android},
+    {'name': 'Screen Protectors', 'price': 300, 'icon': Icons.shield},
+    {'name': 'Power Banks', 'price': 2500, 'icon': Icons.battery_charging_full},
+    {'name': 'Bluetooth Earbuds', 'price': 1800, 'icon': Icons.earbuds},
+    {'name': 'Mobile Holders', 'price': 600, 'icon': Icons.phone_iphone},
+  ];
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: const [
-        Icon(Icons.phone_android, size: 85, color: Colors.blue),
-        SizedBox(height: 15),
-        Text(
-          'Welcome!',
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 27, fontWeight: FontWeight.bold),
-        ),
-        SizedBox(height: 10),
-        Text(
-          'Mobile repairing and quality accessories in Quetta.',
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 17),
-        ),
-        SizedBox(height: 30),
-        ListTile(
-          leading: Icon(Icons.build, color: Colors.blue),
-          title: Text('Book Mobile Repair'),
-        ),
-        ListTile(
-          leading: Icon(Icons.shopping_bag, color: Colors.blue),
-          title: Text('Mobile Accessories'),
-        ),
-        ListTile(
-          leading: Icon(Icons.chat, color: Colors.blue),
-          title: Text('Customer Support'),
-        ),
-        SizedBox(height: 20),
-        Center(
-          child: Text(
-            'Quetta, Balochistan\nWhatsApp: 03370335444',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontWeight: FontWeight.bold),
+    final filteredProducts = products.where((product) {
+      return product['name']
+          .toString()
+          .toLowerCase()
+          .contains(searchController.text.toLowerCase());
+    }).toList();
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: TextField(
+            controller: searchController,
+            onChanged: (value) => setState(() {}),
+            decoration: InputDecoration(
+              hintText: 'Search accessories...',
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: IconButton(
+                icon: const Icon(Icons.clear),
+                onPressed: () {
+                  searchController.clear();
+                  setState(() {});
+                },
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(15),
+              ),
+            ),
           ),
+        ),
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'Mobile Accessories',
+              style: TextStyle(
+                fontSize: 23,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Expanded(
+          child: filteredProducts.isEmpty
+              ? const Center(child: Text('No accessories found'))
+              : GridView.builder(
+                  padding: const EdgeInsets.all(12),
+                  itemCount: filteredProducts.length,
+                  gridDelegate:
+                      const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    childAspectRatio: 0.85,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                  ),
+                  itemBuilder: (context, index) {
+                    final product = filteredProducts[index];
+
+                    return Card(
+                      elevation: 3,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              product['icon'] as IconData,
+                              size: 55,
+                              color: Colors.blue,
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              product['name'],
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 15,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Rs. ${product['price']}',
+                              style: const TextStyle(
+                                color: Colors.green,
+                                fontSize: 17,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
         ),
       ],
     );
@@ -459,12 +550,12 @@ class AccessoriesPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const items = [
-      'Charging Cables',
-      'Mobile Chargers',
-      'Earphones & Handsfree',
-      'Mobile Covers',
-      'Screen Protectors',
-      'Power Banks',
+      {'name': 'Charging Cables', 'price': 400},
+      {'name': 'Mobile Chargers', 'price': 1200},
+      {'name': 'Earphones & Handsfree', 'price': 700},
+      {'name': 'Mobile Covers', 'price': 500},
+      {'name': 'Screen Protectors', 'price': 300},
+      {'name': 'Power Banks', 'price': 2500},
     ];
 
     return ListView(
@@ -477,9 +568,12 @@ class AccessoriesPage extends StatelessWidget {
         ...items.map(
           (item) => Card(
             child: ListTile(
-              leading: const Icon(Icons.shopping_bag, color: Colors.blue),
-              title: Text(item),
-              subtitle: const Text('Contact shop for price and availability'),
+              leading: const Icon(
+                Icons.shopping_bag,
+                color: Colors.blue,
+              ),
+              title: Text(item['name']!),
+              subtitle: Text('Rs. ${item['price']}'),
             ),
           ),
         ),
