@@ -1,10 +1,20 @@
 
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-void main() {
+const Color appGreen = Color(0xFF075E54);
+const String shopWhatsApp = '923370335444';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp();
+  await FirebaseAuth.instance.signInAnonymously();
   runApp(const BalochistanCustomerService());
 }
 
@@ -17,70 +27,78 @@ class BalochistanCustomerService extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'Balochistan Customer Service',
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.blue,
-        ),
+        colorSchemeSeed: appGreen,
         useMaterial3: true,
-        scaffoldBackgroundColor: const Color(0xFFF5F7FA),
+        scaffoldBackgroundColor: const Color(0xFFF7FAF9),
       ),
-      home: const MainScreen(),
+      home: const MainPage(),
     );
   }
 }
 
-class MainScreen extends StatefulWidget {
-  const MainScreen({super.key});
+class MainPage extends StatefulWidget {
+  const MainPage({super.key});
 
   @override
-  State<MainScreen> createState() => _MainScreenState();
+  State<MainPage> createState() => _MainPageState();
 }
 
-class _MainScreenState extends State<MainScreen> {
-  int selectedIndex = 0;
+class _MainPageState extends State<MainPage> {
+  int selectedTab = 0;
+  bool urdu = false;
 
-  final List<Widget> screens = const [
-    HomeScreen(),
-    RepairScreen(),
-    UCScreen(),
-    ContactScreen(),
-  ];
+  String tr(String en, String ur) => urdu ? ur : en;
 
   @override
   Widget build(BuildContext context) {
+    final pages = [
+      HomeTab(
+        urdu: urdu,
+        onRepair: () => setState(() => selectedTab = 1),
+        onUc: () => setState(() => selectedTab = 2),
+        onOrders: () => setState(() => selectedTab = 3),
+      ),
+      RepairTab(urdu: urdu),
+      UcTab(urdu: urdu),
+      OrdersTab(urdu: urdu),
+    ];
+
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: Colors.blue.shade800,
-        foregroundColor: Colors.white,
-        title: const Text(
-          'Balochistan Customer Service',
-          style: TextStyle(fontWeight: FontWeight.bold),
+        title: Text(
+          tr('Balochistan Customer Service', 'بلوچستان کسٹمر سروس'),
+          style: const TextStyle(
+              fontWeight: FontWeight.bold, fontSize: 17),
         ),
-        centerTitle: true,
+        actions: [
+          TextButton(
+            onPressed: () => setState(() => urdu = !urdu),
+            child: Text(urdu ? 'English' : 'اردو'),
+          ),
+        ],
       ),
-      body: screens[selectedIndex],
+      body: IndexedStack(index: selectedTab, children: pages),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: selectedIndex,
-        onDestinationSelected: (index) {
-          setState(() {
-            selectedIndex = index;
-          });
-        },
-        destinations: const [
+        selectedIndex: selectedTab,
+        onDestinationSelected: (value) =>
+            setState(() => selectedTab = value),
+        destinations: [
           NavigationDestination(
-            icon: Icon(Icons.home),
-            label: 'Home',
+            icon: const Icon(Icons.home_outlined),
+            selectedIcon: const Icon(Icons.home),
+            label: tr('Home', 'ہوم'),
           ),
           NavigationDestination(
-            icon: Icon(Icons.build),
-            label: 'Repair',
+            icon: const Icon(Icons.build_circle_outlined),
+            label: tr('Repair', 'مرمت'),
           ),
           NavigationDestination(
-            icon: Icon(Icons.gamepad),
+            icon: const Icon(Icons.sports_esports_outlined),
             label: 'UC',
           ),
           NavigationDestination(
-            icon: Icon(Icons.support_agent),
-            label: 'Contact',
+            icon: const Icon(Icons.receipt_long_outlined),
+            label: tr('My Orders', 'میرے آرڈرز'),
           ),
         ],
       ),
@@ -88,604 +106,1063 @@ class _MainScreenState extends State<MainScreen> {
   }
 }
 
-// HOME SCREEN
+class HomeTab extends StatefulWidget {
+  final bool urdu;
+  final VoidCallback onRepair;
+  final VoidCallback onUc;
+  final VoidCallback onOrders;
 
-class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+  const HomeTab({
+    super.key,
+    required this.urdu,
+    required this.onRepair,
+    required this.onUc,
+    required this.onOrders,
+  });
+
+  @override
+  State<HomeTab> createState() => _HomeTabState();
+}
+
+class _HomeTabState extends State<HomeTab> {
+  final search = TextEditingController();
+  final Map<int, int> quantities = {};
+  bool sending = false;
+
+  String tr(String en, String ur) => widget.urdu ? ur : en;
+
+  final products = const [
+    {
+      'id': 1,
+      'name': 'Fast Charger',
+      'urdu': 'فاسٹ چارجر',
+      'price': 1200,
+      'image': 'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=500'
+    },
+    {
+      'id': 2,
+      'name': 'Handsfree',
+      'urdu': 'ہینڈز فری',
+      'price': 650,
+      'image': 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500'
+    },
+    {
+      'id': 3,
+      'name': 'USB Cable',
+      'urdu': 'یو ایس بی کیبل',
+      'price': 350,
+      'image': 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=500'
+    },
+    {
+      'id': 4,
+      'name': 'Mobile Cover',
+      'urdu': 'موبائل کور',
+      'price': 500,
+      'image': 'https://images.unsplash.com/photo-1601593346740-925612772716?w=500'
+    },
+    {
+      'id': 5,
+      'name': 'Screen Protector',
+      'urdu': 'اسکرین پروٹیکٹر',
+      'price': 300,
+      'image': 'https://images.unsplash.com/photo-1512499617640-c74ae3a79d37?w=500'
+    },
+    {
+      'id': 6,
+      'name': 'Power Bank',
+      'urdu': 'پاور بینک',
+      'price': 2500,
+      'image': 'https://images.unsplash.com/photo-1609091839311-d5365f9ff1c5?w=500'
+    },
+  ];
+
+  int get total => products.fold(
+        0,
+        (sum, p) =>
+            sum + ((p['price'] as int) * (quantities[p['id']] ?? 0)),
+      );
+
+  int get count =>
+      quantities.values.fold(0, (a, b) => a + b);
+
+  Future<void> checkout() async {
+    final selected = products
+        .where((p) => (quantities[p['id']] ?? 0) > 0)
+        .toList();
+
+    if (selected.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            tr('Please select products first', 'پہلے پروڈکٹ منتخب کریں'),
+          ),
+        ),
+      );
+      return;
+    }
+
+    final name = TextEditingController();
+    final phone = TextEditingController();
+    final address = TextEditingController();
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(tr('Complete your order', 'آرڈر مکمل کریں')),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _field(name, tr('Your name', 'آپ کا نام')),
+              _field(
+                phone,
+                tr('Phone number', 'فون نمبر'),
+                type: TextInputType.phone,
+              ),
+              _field(
+                address,
+                tr('Delivery address', 'ڈیلیوری کا پتہ'),
+                lines: 2,
+              ),
+              Text('${tr('Total', 'کل رقم')}: Rs. $total'),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(tr('Cancel', 'منسوخ')),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(tr('Submit', 'جمع کریں')),
+          ),
+        ],
+      ),
+    );
+
+    if (ok != true) return;
+
+    if (name.text.trim().isEmpty ||
+        phone.text.trim().isEmpty ||
+        address.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            tr('Please fill all details', 'تمام معلومات درج کریں'),
+          ),
+        ),
+      );
+      return;
+    }
+
+    setState(() => sending = true);
+
+    try {
+      final uid = FirebaseAuth.instance.currentUser!.uid;
+
+      await FirebaseFirestore.instance.collection('bookings').add({
+        'uid': uid,
+        'type': 'accessory',
+        'customerName': name.text.trim(),
+        'phone': phone.text.trim(),
+        'address': address.text.trim(),
+        'items': selected
+            .map(
+              (p) => {
+                'productId': p['id'],
+                'productName': p['name'],
+                'quantity': quantities[p['id']],
+                'unitPrice': p['price'],
+                'subtotal': (p['price'] as int) *
+                    (quantities[p['id']] ?? 0),
+              },
+            )
+            .toList(),
+        'total': total,
+        'status': 'Pending',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+
+      if (!mounted) return;
+
+      setState(() => quantities.clear());
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            tr('Order submitted successfully', 'آپ کا آرڈر جمع ہو گیا ہے'),
+          ),
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => sending = false);
+    }
+  }
+
+  Future<void> openWhatsApp() async {
+    final uri = Uri.parse(
+      'https://wa.me/$shopWhatsApp?text=${Uri.encodeComponent('Assalam-o-Alaikum, I need help.')}',
+    );
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(25),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Colors.blue, Colors.indigo],
-              ),
-              borderRadius: BorderRadius.circular(20),
+    final filtered = products
+        .where(
+          (p) => ('${p['name']} ${p['urdu']}')
+              .toLowerCase()
+              .contains(search.text.toLowerCase()),
+        )
+        .toList();
+
+    return ListView(
+      padding: const EdgeInsets.all(14),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(22),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            gradient: const LinearGradient(
+              colors: [Color(0xFF064E3B), Color(0xFF0F766E)],
             ),
-            child: const Column(
-              children: [
-                Icon(
-                  Icons.miscellaneous_services,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.smartphone,
+                  color: Colors.white, size: 42),
+              const SizedBox(height: 10),
+              Text(
+                tr(
+                  'Welcome to Balochistan Customer Service',
+                  'بلوچستان کسٹمر سروس میں خوش آمدید',
+                ),
+                style: const TextStyle(
                   color: Colors.white,
-                  size: 65,
+                  fontSize: 21,
+                  fontWeight: FontWeight.bold,
                 ),
-                SizedBox(height: 15),
-                Text(
-                  'Welcome!',
-                  style: TextStyle(
-                    fontSize: 28,
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
+              ),
+              Text(
+                tr(
+                  'Mobile repair, accessories and UC orders in Quetta.',
+                  'کوئٹہ میں موبائل مرمت، لوازمات اور UC آرڈرز',
+                ),
+                style: const TextStyle(color: Colors.white70),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        _HomeAction(
+          icon: Icons.build_circle_outlined,
+          title: tr('Mobile Repair', 'موبائل مرمت'),
+          subtitle: tr(
+            'Book repair and upload phone picture',
+            'مرمت بک کریں اور تصویر لگائیں',
+          ),
+          onTap: widget.onRepair,
+        ),
+        _HomeAction(
+          icon: Icons.sports_esports_outlined,
+          title: tr('UC Order', 'UC آرڈر'),
+          subtitle: tr(
+            'Enter player ID and payment proof',
+            'Player ID اور ادائیگی کی تصویر',
+          ),
+          onTap: widget.onUc,
+        ),
+        _HomeAction(
+          icon: Icons.receipt_long_outlined,
+          title: tr('My Orders', 'میرے آرڈرز'),
+          subtitle: tr(
+            'Check your order status',
+            'اپنے آرڈر کا اسٹیٹس دیکھیں',
+          ),
+          onTap: widget.onOrders,
+        ),
+        const SizedBox(height: 12),
+        Text(
+          tr('Accessories', 'موبائل لوازمات'),
+          style: const TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: search,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            prefixIcon: const Icon(Icons.search),
+            hintText: tr('Search accessories', 'لوازمات تلاش کریں'),
+            border: const OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 8),
+        ...filtered.map((p) {
+          final id = p['id'] as int;
+          final q = quantities[id] ?? 0;
+
+          return Card(
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Image.network(
+                      p['image'] as String,
+                      width: 76,
+                      height: 76,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => const SizedBox(
+                        width: 76,
+                        height: 76,
+                        child: Icon(Icons.phone_android, size: 38),
+                      ),
+                    ),
                   ),
-                ),
-                SizedBox(height: 8),
-                Text(
-                  'Balochistan Customer Service',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 17,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          tr(
+                            p['name'] as String,
+                            p['urdu'] as String,
+                          ),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        Text('Rs. ${p['price']}'),
+                        Row(
+                          children: [
+                            IconButton(
+                              onPressed: q > 0
+                                  ? () => setState(
+                                        () => quantities[id] = q - 1,
+                                      )
+                                  : null,
+                              icon: const Icon(
+                                Icons.remove_circle_outline,
+                              ),
+                            ),
+                            Text('$q'),
+                            IconButton(
+                              onPressed: () => setState(
+                                () => quantities[id] = q + 1,
+                              ),
+                              icon: const Icon(
+                                Icons.add_circle_outline,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                Text(
-                  'Quetta, Balochistan',
-                  style: TextStyle(color: Colors.white70),
-                ),
-              ],
+                ],
+              ),
+            ),
+          );
+        }),
+        Card(
+          child: ListTile(
+            title: Text('${tr('Cart items', 'کارٹ میں اشیاء')}: $count'),
+            subtitle: Text('${tr('Total', 'کل رقم')}: Rs. $total'),
+            trailing: ElevatedButton(
+              onPressed: sending ? null : checkout,
+              child: Text(
+                sending
+                    ? tr('Sending...', 'جمع ہو رہا ہے')
+                    : tr('Checkout', 'آرڈر کریں'),
+              ),
             ),
           ),
-          const SizedBox(height: 25),
-          const FeatureCard(
-            icon: Icons.phone_android,
-            title: 'Mobile Repair',
-            subtitle: 'Book your mobile repairing service.',
+        ),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.chat, color: appGreen),
+            title: Text(tr('Contact Support', 'کسٹمر سپورٹ')),
+            subtitle: const Text('WhatsApp: 0337 0335444'),
+            onTap: openWhatsApp,
           ),
-          const SizedBox(height: 12),
-          const FeatureCard(
-            icon: Icons.gamepad,
-            title: 'PUBG UC',
-            subtitle: 'Submit your UC order and transaction.',
-          ),
-          const SizedBox(height: 12),
-          const FeatureCard(
-            icon: Icons.delivery_dining,
-            title: 'Shop & Delivery',
-            subtitle: 'Shop service and delivery available.',
-          ),
-        ],
-      ),
+        ),
+        Center(
+          child: Text(tr('Quetta, Balochistan', 'کوئٹہ، بلوچستان')),
+        ),
+      ],
     );
   }
 }
 
-class FeatureCard extends StatelessWidget {
+class _HomeAction extends StatelessWidget {
   final IconData icon;
   final String title;
   final String subtitle;
+  final VoidCallback onTap;
 
-  const FeatureCard({
-    super.key,
+  const _HomeAction({
     required this.icon,
     required this.title,
     required this.subtitle,
+    required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     return Card(
       child: ListTile(
-        leading: Icon(icon, color: Colors.blue, size: 35),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 7,
+        ),
+        leading: CircleAvatar(
+          backgroundColor: const Color(0xFFE0F2F1),
+          child: Icon(icon, color: appGreen),
+        ),
         title: Text(
           title,
-          style: const TextStyle(fontWeight: FontWeight.bold),
+          style: const TextStyle(fontWeight: FontWeight.w700),
         ),
         subtitle: Text(subtitle),
+        trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+        onTap: onTap,
       ),
     );
   }
 }
 
-// IMAGE UPLOAD WIDGET
-
-class PicturePicker extends StatefulWidget {
-  final String title;
-  final ValueChanged<File?> onChanged;
-
-  const PicturePicker({
-    super.key,
-    required this.title,
-    required this.onChanged,
-  });
+class RepairTab extends StatefulWidget {
+  final bool urdu;
+  const RepairTab({super.key, required this.urdu});
 
   @override
-  State<PicturePicker> createState() => _PicturePickerState();
+  State<RepairTab> createState() => _RepairTabState();
 }
 
-class _PicturePickerState extends State<PicturePicker> {
-  File? selectedImage;
+class _RepairTabState extends State<RepairTab> {
+  final name = TextEditingController();
+  final phone = TextEditingController();
+  final model = TextEditingController();
+  final issue = TextEditingController();
+  final picker = ImagePicker();
+  XFile? photo;
+  bool delivery = false;
+  bool sending = false;
 
-  Future<void> pickImage() async {
-    try {
-      final picker = ImagePicker();
+  String tr(String en, String ur) => widget.urdu ? ur : en;
 
-      final image = await picker.pickImage(
-        source: ImageSource.gallery,
-        imageQuality: 75,
-        maxWidth: 1200,
-      );
+  Future<void> choosePhoto() async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: Text(
+                tr('Choose from gallery', 'گیلری سے تصویر لیں'),
+              ),
+              onTap: () =>
+                  Navigator.pop(context, ImageSource.gallery),
+            ),
+            ListTile(
+              leading: const Icon(Icons.camera_alt),
+              title: Text(tr('Take a picture', 'تصویر بنائیں')),
+              onTap: () =>
+                  Navigator.pop(context, ImageSource.camera),
+            ),
+          ],
+        ),
+      ),
+    );
 
-      if (image != null) {
-        setState(() {
-          selectedImage = File(image.path);
-        });
+    if (source == null) return;
 
-        widget.onChanged(selectedImage);
-      }
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Picture select nahi ho saki')),
-      );
+    final picked = await picker.pickImage(
+      source: source,
+      imageQuality: 75,
+      maxWidth: 1400,
+    );
+
+    if (picked != null && mounted) {
+      setState(() => photo = picked);
     }
+  }
+
+  Future<String?> uploadPhoto(XFile file, String folder) async {
+    final uid = FirebaseAuth.instance.currentUser!.uid;
+    final fileName = '${DateTime.now().millisecondsSinceEpoch}.jpg';
+    final ref = FirebaseStorage.instance.ref(
+      '$folder/$uid/$fileName',
+    );
+
+    await ref.putFile(File(file.path));
+    return ref.getDownloadURL();
+  }
+
+  Future<void> submit() async {
+    if (name.text.trim().isEmpty ||
+        phone.text.trim().isEmpty ||
+        model.text.trim().isEmpty ||
+        issue.text.trim().isEmpty) {
+      _message(
+        tr(
+          'Please fill in all required fields.',
+          'براہ کرم تمام ضروری خانے پُر کریں۔',
+        ),
+      );
+      return;
+    }
+
+    setState(() => sending = true);
+
+    try {
+      String? photoUrl;
+
+      if (photo != null) {
+        photoUrl = await uploadPhoto(photo!, 'repair_photos');
+      }
+
+      await FirebaseFirestore.instance.collection('bookings').add({
+        'uid': FirebaseAuth.instance.currentUser!.uid,
+        'type': 'repair',
+        'name': name.text.trim(),
+        'phone': phone.text.trim(),
+        'mobileModel': model.text.trim(),
+        'issue': issue.text.trim(),
+        'service': delivery
+            ? 'Home pickup/delivery'
+            : 'Visit shop',
+        'photoUrl': photoUrl,
+        'status': 'Pending',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+
+      if (!mounted) return;
+
+      _message(
+        tr(
+          'Repair booking submitted successfully.',
+          'مرمت کی بکنگ کامیابی سے جمع ہوگئی۔',
+        ),
+      );
+
+      name.clear();
+      phone.clear();
+      model.clear();
+      issue.clear();
+
+      setState(() {
+        photo = null;
+        delivery = false;
+      });
+    } catch (e) {
+      _message(
+        '${tr('Could not submit booking', 'بکنگ جمع نہیں ہو سکی')}: $e',
+      );
+    } finally {
+      if (mounted) setState(() => sending = false);
+    }
+  }
+
+  void _message(String value) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(value)),
+    );
+  }
+
+  @override
+  void dispose() {
+    name.dispose();
+    phone.dispose();
+    model.dispose();
+    issue.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return ListView(
+      padding: const EdgeInsets.all(18),
       children: [
         Text(
-          widget.title,
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
-          ),
+          tr('Repair Booking', 'مرمت کی بکنگ'),
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
         ),
-        const SizedBox(height: 10),
-        OutlinedButton.icon(
-          onPressed: pickImage,
-          icon: const Icon(Icons.add_a_photo),
-          label: const Text('Upload Picture / تصویر اپ لوڈ کریں'),
+        const SizedBox(height: 14),
+        _field(name, tr('Your name *', 'آپ کا نام *')),
+        _field(
+          phone,
+          tr('Phone number *', 'فون نمبر *'),
+          type: TextInputType.phone,
         ),
-        if (selectedImage != null) ...[
-          const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Image.file(
-              selectedImage!,
-              height: 180,
-              fit: BoxFit.cover,
+        _field(model, tr('Mobile model *', 'موبائل ماڈل *')),
+        _field(
+          issue,
+          tr('Describe mobile problem *', 'موبائل کا مسئلہ بتائیں *'),
+          lines: 4,
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: delivery,
+          onChanged: (value) => setState(() => delivery = value),
+          title: Text(
+            tr(
+              'Home pickup and delivery',
+              'گھر سے پک اپ اور ڈیلیوری',
             ),
           ),
-          TextButton.icon(
-            onPressed: () {
-              setState(() {
-                selectedImage = null;
-              });
-              widget.onChanged(null);
-            },
-            icon: const Icon(Icons.delete, color: Colors.red),
-            label: const Text('Remove Picture'),
+        ),
+        OutlinedButton.icon(
+          onPressed: choosePhoto,
+          icon: const Icon(Icons.add_a_photo_outlined),
+          label: Text(
+            tr(
+              'Add mobile picture (optional)',
+              'موبائل کی تصویر لگائیں (اختیاری)',
+            ),
           ),
-        ],
+        ),
+        if (photo != null)
+          _SelectedPhoto(
+            file: photo!,
+            onRemove: () => setState(() => photo = null),
+          ),
+        const SizedBox(height: 14),
+        FilledButton.icon(
+          onPressed: sending ? null : submit,
+          icon: sending
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.send),
+          label: Text(
+            sending
+                ? tr('Please wait...', 'انتظار کریں...')
+                : tr(
+                    'Submit Repair Booking',
+                    'مرمت کی بکنگ جمع کریں',
+                  ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          tr(
+            'Your booking and picture will be saved in the app for the shop to review.',
+            'آپ کی بکنگ اور تصویر دکان کے جائزے کے لیے ایپ میں محفوظ ہوگی۔',
+          ),
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
       ],
     );
   }
 }
 
-// REPAIR SCREEN
-
-class RepairScreen extends StatefulWidget {
-  const RepairScreen({super.key});
+class UcTab extends StatefulWidget {
+  final bool urdu;
+  const UcTab({super.key, required this.urdu});
 
   @override
-  State<RepairScreen> createState() => _RepairScreenState();
+  State<UcTab> createState() => _UcTabState();
 }
 
-class _RepairScreenState extends State<RepairScreen> {
-  final formKey = GlobalKey<FormState>();
-  final nameController = TextEditingController();
-  final phoneController = TextEditingController();
-  final modelController = TextEditingController();
-  final issueController = TextEditingController();
+class _UcTabState extends State<UcTab> {
+  final playerId = TextEditingController();
+  final playerName = TextEditingController();
+  final phone = TextEditingController();
+  final amount = TextEditingController();
+  final picker = ImagePicker();
+  XFile? receipt;
+  bool sending = false;
 
-  String serviceType = 'Shop Service';
-  File? repairImage;
+  String tr(String en, String ur) => widget.urdu ? ur : en;
+
+  Future<void> chooseReceipt() async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: Text(
+                tr(
+                  'Choose transaction picture',
+                  'ٹرانزیکشن کی تصویر منتخب کریں',
+                ),
+              ),
+              onTap: () =>
+                  Navigator.pop(context, ImageSource.gallery),
+            ),
+            ListTile(
+              leading: const Icon(Icons.camera_alt),
+              title: Text(
+                tr(
+                  'Take transaction picture',
+                  'ٹرانزیکشن کی تصویر بنائیں',
+                ),
+              ),
+              onTap: () =>
+                  Navigator.pop(context, ImageSource.camera),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (source == null) return;
+
+    final picked = await picker.pickImage(
+      source: source,
+      imageQuality: 80,
+      maxWidth: 1600,
+    );
+
+    if (picked != null && mounted) {
+      setState(() => receipt = picked);
+    }
+  }
+
+  Future<void> submit() async {
+    if (playerId.text.trim().isEmpty ||
+        playerName.text.trim().isEmpty ||
+        phone.text.trim().isEmpty ||
+        amount.text.trim().isEmpty ||
+        receipt == null) {
+      _message(
+        tr(
+          'Enter player ID, player name, phone, UC amount and upload transaction picture.',
+          'Player ID، Player Name، فون نمبر، UC کی مقدار درج کریں اور ٹرانزیکشن کی تصویر لگائیں۔',
+        ),
+      );
+      return;
+    }
+
+    setState(() => sending = true);
+
+    try {
+      final uid = FirebaseAuth.instance.currentUser!.uid;
+      final fileName = '${DateTime.now().millisecondsSinceEpoch}.jpg';
+      final storageRef = FirebaseStorage.instance.ref(
+        'uc_receipts/$uid/$fileName',
+      );
+
+      await storageRef.putFile(File(receipt!.path));
+      final receiptUrl = await storageRef.getDownloadURL();
+
+      await FirebaseFirestore.instance.collection('bookings').add({
+        'uid': uid,
+        'type': 'uc',
+        'playerId': playerId.text.trim(),
+        'playerName': playerName.text.trim(),
+        'phone': phone.text.trim(),
+        'ucAmount': amount.text.trim(),
+        'transactionPhotoUrl': receiptUrl,
+        'status': 'Pending',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+
+      if (!mounted) return;
+
+      _message(
+        tr(
+          'UC order submitted successfully.',
+          'UC آرڈر کامیابی سے جمع ہوگیا۔',
+        ),
+      );
+
+      playerId.clear();
+      playerName.clear();
+      phone.clear();
+      amount.clear();
+
+      setState(() => receipt = null);
+    } catch (e) {
+      _message(
+        '${tr('Could not submit UC order', 'UC آرڈر جمع نہیں ہو سکا')}: $e',
+      );
+    } finally {
+      if (mounted) setState(() => sending = false);
+    }
+  }
+
+  void _message(String value) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(value)),
+    );
+  }
 
   @override
   void dispose() {
-    nameController.dispose();
-    phoneController.dispose();
-    modelController.dispose();
-    issueController.dispose();
+    playerId.dispose();
+    playerName.dispose();
+    phone.dispose();
+    amount.dispose();
     super.dispose();
   }
 
-  void submitRepair() {
-    if (!formKey.currentState!.validate()) return;
-
-    final message = '''
-NEW MOBILE REPAIR REQUEST
-
-Name: ${nameController.text}
-Phone: ${phoneController.text}
-Mobile Model: ${modelController.text}
-Problem: ${issueController.text}
-Service: $serviceType
-
-Picture selected: ${repairImage != null ? 'Yes' : 'No'}
-''';
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Text('Repair details ready!'),
-        action: SnackBarAction(
-          label: 'WhatsApp',
-          onPressed: () => openWhatsApp(message),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
+    return ListView(
       padding: const EdgeInsets.all(18),
-      child: Form(
-        key: formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const PageHeading(
-              icon: Icons.build_circle,
-              title: 'Mobile Repair',
-              subtitle: 'موبائل مرمت کی درخواست',
-            ),
-            const SizedBox(height: 20),
-            AppTextField(
-              controller: nameController,
-              label: 'Customer Name / نام',
-              icon: Icons.person,
-            ),
-            AppTextField(
-              controller: phoneController,
-              label: 'Phone Number / فون نمبر',
-              icon: Icons.phone,
-              keyboardType: TextInputType.phone,
-            ),
-            AppTextField(
-              controller: modelController,
-              label: 'Mobile Model / موبائل ماڈل',
-              icon: Icons.phone_android,
-            ),
-            AppTextField(
-              controller: issueController,
-              label: 'Mobile Problem / موبائل کا مسئلہ',
-              icon: Icons.description,
-              maxLines: 3,
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'Select Service',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-            DropdownButtonFormField<String>(
-              value: serviceType,
-              decoration: const InputDecoration(
-                border: OutlineInputBorder(),
-              ),
-              items: const [
-                DropdownMenuItem(
-                  value: 'Shop Service',
-                  child: Text('Shop Service'),
-                ),
-                DropdownMenuItem(
-                  value: 'Home Delivery',
-                  child: Text('Home Delivery'),
-                ),
-              ],
-              onChanged: (value) {
-                if (value != null) {
-                  setState(() => serviceType = value);
-                }
-              },
-            ),
-            const SizedBox(height: 20),
-            PicturePicker(
-              title: 'Mobile Problem Picture',
-              onChanged: (file) => repairImage = file,
-            ),
-            const SizedBox(height: 25),
-            FilledButton.icon(
-              onPressed: submitRepair,
-              icon: const Icon(Icons.send),
-              label: const Text('Submit Repair Request'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// UC SCREEN
-
-class UCScreen extends StatefulWidget {
-  const UCScreen({super.key});
-
-  @override
-  State<UCScreen> createState() => _UCScreenState();
-}
-
-class _UCScreenState extends State<UCScreen> {
-  final formKey = GlobalKey<FormState>();
-  final playerIdController = TextEditingController();
-  final playerNameController = TextEditingController();
-  final phoneController = TextEditingController();
-
-  String ucPackage = '60 UC';
-  File? transactionImage;
-
-  @override
-  void dispose() {
-    playerIdController.dispose();
-    playerNameController.dispose();
-    phoneController.dispose();
-    super.dispose();
-  }
-
-  void submitUC() {
-    if (!formKey.currentState!.validate()) return;
-
-    final message = '''
-NEW PUBG UC ORDER
-
-Player ID: ${playerIdController.text}
-Player Name: ${playerNameController.text}
-Phone: ${phoneController.text}
-UC Package: $ucPackage
-
-Transaction Picture: ${transactionImage != null ? 'Selected' : 'Not selected'}
-''';
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Text('UC order details ready!'),
-        action: SnackBarAction(
-          label: 'WhatsApp',
-          onPressed: () => openWhatsApp(message),
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(18),
-      child: Form(
-        key: formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const PageHeading(
-              icon: Icons.gamepad,
-              title: 'PUBG UC Order',
-              subtitle: 'اپنا UC آرڈر جمع کروائیں',
-            ),
-            const SizedBox(height: 20),
-            AppTextField(
-              controller: playerIdController,
-              label: 'Player ID / پلیئر آئی ڈی',
-              icon: Icons.numbers,
-              keyboardType: TextInputType.number,
-            ),
-            AppTextField(
-              controller: playerNameController,
-              label: 'Player Name / پلیئر نام',
-              icon: Icons.person,
-            ),
-            AppTextField(
-              controller: phoneController,
-              label: 'Your Phone Number',
-              icon: Icons.phone,
-              keyboardType: TextInputType.phone,
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'Select UC Package',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-            DropdownButtonFormField<String>(
-              value: ucPackage,
-              decoration: const InputDecoration(
-                border: OutlineInputBorder(),
-              ),
-              items: const [
-                DropdownMenuItem(value: '60 UC', child: Text('60 UC')),
-                DropdownMenuItem(value: '325 UC', child: Text('325 UC')),
-                DropdownMenuItem(value: '660 UC', child: Text('660 UC')),
-                DropdownMenuItem(value: '1800 UC', child: Text('1800 UC')),
-                DropdownMenuItem(value: '3850 UC', child: Text('3850 UC')),
-                DropdownMenuItem(value: '8100 UC', child: Text('8100 UC')),
-              ],
-              onChanged: (value) {
-                if (value != null) {
-                  setState(() => ucPackage = value);
-                }
-              },
-            ),
-            const SizedBox(height: 22),
-            PicturePicker(
-              title: 'Upload Transaction Picture / ادائیگی کی تصویر',
-              onChanged: (file) => transactionImage = file,
-            ),
-            const SizedBox(height: 25),
-            FilledButton.icon(
-              onPressed: submitUC,
-              icon: const Icon(Icons.send),
-              label: const Text('Submit UC Order'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// CONTACT SCREEN
-
-class ContactScreen extends StatelessWidget {
-  const ContactScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(25),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(
-              Icons.support_agent,
-              size: 85,
-              color: Colors.blue,
-            ),
-            const SizedBox(height: 20),
-            const Text(
-              'Contact Us',
-              style: TextStyle(
-                fontSize: 26,
+      children: [
+        Text(
+          tr('UC Order', 'UC آرڈر'),
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.bold,
               ),
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'Balochistan Customer Service\nQuetta, Pakistan\n03370335444',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 17),
-            ),
-            const SizedBox(height: 25),
-            FilledButton.icon(
-              onPressed: () => openWhatsApp(
-                'Assalam o Alaikum, I need customer support.',
-              ),
-              icon: const Icon(Icons.chat),
-              label: const Text('Chat on WhatsApp'),
-            ),
-          ],
         ),
-      ),
+        const SizedBox(height: 8),
+        Text(
+          tr(
+            'Enter your player details and attach your transaction proof.',
+            'اپنی پلیئر کی معلومات درج کریں اور ٹرانزیکشن کا ثبوت اپ لوڈ کریں۔',
+          ),
+        ),
+        const SizedBox(height: 16),
+        _field(playerId, tr('Player ID *', 'Player ID *')),
+        _field(playerName, tr('Player Name *', 'Player Name *')),
+        _field(
+          phone,
+          tr('Your phone number *', 'آپ کا فون نمبر *'),
+          type: TextInputType.phone,
+        ),
+        _field(
+          amount,
+          tr('UC amount / package *', 'UC کی مقدار / پیکیج *'),
+        ),
+        OutlinedButton.icon(
+          onPressed: chooseReceipt,
+          icon: const Icon(Icons.upload_file),
+          label: Text(
+            tr(
+              'Upload transaction picture *',
+              'ٹرانزیکشن کی تصویر اپ لوڈ کریں *',
+            ),
+          ),
+        ),
+        if (receipt != null)
+          _SelectedPhoto(
+            file: receipt!,
+            onRemove: () => setState(() => receipt = null),
+          ),
+        const SizedBox(height: 14),
+        FilledButton.icon(
+          onPressed: sending ? null : submit,
+          icon: sending
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.send),
+          label: Text(
+            sending
+                ? tr('Please wait...', 'انتظار کریں...')
+                : tr('Submit UC Order', 'UC آرڈر جمع کریں'),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          tr(
+            'Your order will be saved with Pending status until the shop checks your payment.',
+            'دکان کی جانب سے ادائیگی چیک ہونے تک آپ کا آرڈر Pending رہے گا۔',
+          ),
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
     );
   }
 }
 
-// COMMON WIDGETS
+class OrdersTab extends StatelessWidget {
+  final bool urdu;
+  const OrdersTab({super.key, required this.urdu});
 
-class PageHeading extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-
-  const PageHeading({
-    super.key,
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-  });
+  String tr(String en, String ur) => urdu ? ur : en;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      color: Colors.blue.shade800,
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          children: [
-            Icon(icon, size: 45, color: Colors.white),
-            const SizedBox(height: 8),
-            Text(
-              title,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 23,
-                fontWeight: FontWeight.bold,
+    final uid = FirebaseAuth.instance.currentUser!.uid;
+
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('bookings')
+          .where('uid', isEqualTo: uid)
+          .snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Center(
+            child: Text(
+              '${tr('Error loading orders', 'آرڈرز لوڈ نہیں ہو سکے')}: ${snapshot.error}',
+            ),
+          );
+        }
+
+        if (!snapshot.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        final docs = snapshot.data!.docs.toList()
+          ..sort((a, b) {
+            final ad = a.data()['createdAt'] as Timestamp?;
+            final bd = b.data()['createdAt'] as Timestamp?;
+            return (bd?.millisecondsSinceEpoch ?? 0)
+                .compareTo(ad?.millisecondsSinceEpoch ?? 0);
+          });
+
+        if (docs.isEmpty) {
+          return Center(
+            child: Text(
+              tr(
+                'You have no orders yet.',
+                'ابھی آپ کا کوئی آرڈر نہیں ہے۔',
               ),
             ),
-            Text(
-              subtitle,
-              style: const TextStyle(color: Colors.white),
-            ),
-          ],
-        ),
-      ),
+          );
+        }
+
+        return ListView.builder(
+          padding: const EdgeInsets.all(14),
+          itemCount: docs.length,
+          itemBuilder: (context, index) {
+            final data = docs[index].data();
+            final isUc = data['type'] == 'uc';
+            final isAccessory = data['type'] == 'accessory';
+            final status = (data['status'] ?? 'Pending').toString();
+
+            final title = isAccessory
+                ? tr(
+                    'Accessories Order - Rs. ${data['total'] ?? 0}',
+                    'لوازمات کا آرڈر - Rs. ${data['total'] ?? 0}',
+                  )
+                : isUc
+                    ? '${tr('UC Order', 'UC آرڈر')} - ${data['ucAmount'] ?? ''}'
+                    : '${tr('Repair', 'مرمت')} - ${data['mobileModel'] ?? ''}';
+
+            final itemText = (data['items'] as List? ?? [])
+                .map(
+                  (e) =>
+                      '${e['productName']} x${e['quantity']}',
+                )
+                .join(', ');
+
+            final subtitle = isAccessory
+                ? '$itemText\n${data['address'] ?? ''}'
+                : isUc
+                    ? 'Player: ${data['playerName'] ?? ''} (${data['playerId'] ?? ''})'
+                    : (data['issue'] ?? '').toString();
+
+            return Card(
+              child: ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: const Color(0xFFE0F2F1),
+                  child: Icon(
+                    isAccessory
+                        ? Icons.shopping_bag
+                        : (isUc ? Icons.sports_esports : Icons.build),
+                    color: appGreen,
+                  ),
+                ),
+                title: Text(
+                  title,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                subtitle: Text(
+                  '$subtitle\n${tr('Status', 'اسٹیٹس')}: $status',
+                ),
+                isThreeLine: true,
+                trailing: Icon(
+                  status.toLowerCase() == 'completed'
+                      ? Icons.check_circle
+                      : Icons.hourglass_top,
+                  color: status.toLowerCase() == 'completed'
+                      ? Colors.green
+                      : Colors.orange,
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }
 
-class AppTextField extends StatelessWidget {
-  final TextEditingController controller;
-  final String label;
-  final IconData icon;
-  final TextInputType keyboardType;
-  final int maxLines;
+Widget _field(
+  TextEditingController controller,
+  String label, {
+  TextInputType type = TextInputType.text,
+  int lines = 1,
+}) {
+  return Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: TextField(
+      controller: controller,
+      keyboardType: type,
+      maxLines: lines,
+      decoration: InputDecoration(
+        labelText: label,
+        border: const OutlineInputBorder(),
+        filled: true,
+        fillColor: Colors.white,
+      ),
+    ),
+  );
+}
 
-  const AppTextField({
-    super.key,
-    required this.controller,
-    required this.label,
-    required this.icon,
-    this.keyboardType = TextInputType.text,
-    this.maxLines = 1,
+class _SelectedPhoto extends StatelessWidget {
+  final XFile file;
+  final VoidCallback onRemove;
+
+  const _SelectedPhoto({
+    required this.file,
+    required this.onRemove,
   });
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 15),
-      child: TextFormField(
-        controller: controller,
-        keyboardType: keyboardType,
-        maxLines: maxLines,
-        decoration: InputDecoration(
-          labelText: label,
-          prefixIcon: Icon(icon),
-          border: const OutlineInputBorder(),
-        ),
-        validator: (value) {
-          if (value == null || value.trim().isEmpty) {
-            return 'Please enter $label';
-          }
-          return null;
-        },
+      padding: const EdgeInsets.only(top: 10),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: Image.file(
+              File(file.path),
+              width: 76,
+              height: 76,
+              fit: BoxFit.cover,
+            ),
+          ),
+          const SizedBox(width: 12),
+          const Expanded(child: Text('Picture selected')),
+          IconButton(
+            onPressed: onRemove,
+            icon: const Icon(
+              Icons.delete_outline,
+              color: Colors.red,
+            ),
+          ),
+        ],
       ),
     );
-  }
-}
-
-// WHATSAPP FUNCTION
-
-Future<void> openWhatsApp(String message) async {
-  final uri = Uri.parse(
-    'https://wa.me/923370335444?text=${Uri.encodeComponent(message)}',
-  );
-
-  try {
-    final launched = await launchUrl(
-      uri,
-      mode: LaunchMode.externalApplication,
-    );
-
-    if (!launched) {
-      debugPrint('WhatsApp could not be opened');
-    }
-  } catch (e) {
-    debugPrint('WhatsApp error: $e');
   }
 }
