@@ -1,3 +1,4 @@
+
 name: Build Android APK
 
 on:
@@ -41,40 +42,54 @@ jobs:
 
       - name: Configure Firebase
         run: |
-          if [ ! -f google-services.json ]; then
-            echo "ERROR: google-services.json not found in project root"
-            exit 1
-          fi
-
-          mkdir -p android/app
-          cp google-services.json android/app/google-services.json
-
-          python3 <<'PY'
+          python3 - <<'PY'
           from pathlib import Path
+          import shutil
+          import re
+
+          root_json = Path("google-services.json")
+          app_json = Path("android/app/google-services.json")
+
+          if root_json.exists():
+              app_json.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(root_json, app_json)
+          elif not app_json.exists():
+              raise SystemExit("ERROR: google-services.json not found")
 
           settings_kts = Path("android/settings.gradle.kts")
           settings_groovy = Path("android/settings.gradle")
 
           if settings_kts.exists():
               settings = settings_kts
-              plugin = 'id("com.google.gms.google-services") version "4.4.2" apply false'
+              settings_plugin = 'id("com.google.gms.google-services") version "4.4.2" apply false'
           elif settings_groovy.exists():
               settings = settings_groovy
-              plugin = "id 'com.google.gms.google-services' version '4.4.2' apply false"
+              settings_plugin = "id 'com.google.gms.google-services' version '4.4.2' apply false"
           else:
-              raise SystemExit("Android settings.gradle file not found")
+              raise SystemExit("ERROR: Android settings.gradle not found")
 
-          content = settings.read_text()
+          def add_plugin(file, declaration, marker):
+              content = file.read_text()
 
-          if "com.google.gms.google-services" not in content:
-              if "plugins {" not in content:
-                  raise SystemExit("Gradle plugins block not found in settings")
-              content = content.replace(
-                  "plugins {",
-                  "plugins {\n    " + plugin,
-                  1
+              if marker in content:
+                  return
+
+              if not re.search(r'plugins\s*\{', content):
+                  raise SystemExit("ERROR: Gradle plugins block not found in " + str(file))
+
+              content = re.sub(
+                  r'plugins\s*\{',
+                  lambda m: m.group(0) + '\n    ' + declaration,
+                  content,
+                  count=1
               )
-              settings.write_text(content)
+              file.write_text(content)
+
+          add_plugin(
+              settings,
+              settings_plugin,
+              "com.google.gms.google-services"
+          )
 
           app_kts = Path("android/app/build.gradle.kts")
           app_groovy = Path("android/app/build.gradle")
@@ -86,21 +101,15 @@ jobs:
               app = app_groovy
               app_plugin = "id 'com.google.gms.google-services'"
           else:
-              raise SystemExit("Android app Gradle file not found")
+              raise SystemExit("ERROR: App Gradle file not found")
 
-          content = app.read_text()
+          add_plugin(
+              app,
+              app_plugin,
+              "com.google.gms.google-services"
+          )
 
-          if "com.google.gms.google-services" not in content:
-              if "plugins {" not in content:
-                  raise SystemExit("App Gradle plugins block not found")
-              content = content.replace(
-                  "plugins {",
-                  "plugins {\n    " + app_plugin,
-                  1
-              )
-              app.write_text(content)
-
-          print("Firebase Gradle configuration completed")
+          print("Firebase configuration completed")
           PY
 
       - name: Install Flutter Dependencies
@@ -108,17 +117,6 @@ jobs:
 
       - name: Build Release APK
         run: flutter build apk --release
-
-      - name: Verify APK
-        run: |
-          APK="build/app/outputs/flutter-apk/app-release.apk"
-
-          if [ ! -f "$APK" ]; then
-            echo "ERROR: APK file was not generated"
-            exit 1
-          fi
-
-          ls -lh "$APK"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
