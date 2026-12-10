@@ -27,7 +27,33 @@ jobs:
           channel: stable
 
       - name: Create Android project files
-        run: flutter create . --platforms=android
+        run: flutter create . --platforms=android --org com.example
+
+      - name: Configure Firebase Android
+        run: |
+          mkdir -p android/app
+          cp google-services.json android/app/google-services.json
+          python3 - <<'PY'
+          from pathlib import Path
+
+          settings = Path("android/settings.gradle")
+          s = settings.read_text()
+          s = s.replace(
+              "plugins {",
+              "plugins {\n    id 'com.google.gms.google-services' version '4.4.2' apply false",
+              1
+          )
+          settings.write_text(s)
+
+          app = Path("android/app/build.gradle")
+          s = app.read_text()
+          s = s.replace(
+              "plugins {",
+              "plugins {\n    id 'com.google.gms.google-services'",
+              1
+          )
+          app.write_text(s)
+          PY
 
       - name: Get dependencies
         run: flutter pub get
