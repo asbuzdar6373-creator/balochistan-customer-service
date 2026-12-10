@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1030074463491",
+    "project_id": "balochistan-customer-service",
+    "storage_bucket": "balochistan-customer-service.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1030074463491:android:4533ebb462c735af8e2536",
+        "android_client_info": {
+          "package_name": "com.example.balochistan_customer_service"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDei4pEIecskwNz2KJNJXSw4kg2m1KmgQ4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
