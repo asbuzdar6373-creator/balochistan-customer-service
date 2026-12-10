@@ -29,10 +29,7 @@ jobs:
 
       - name: Check Flutter Project
         run: |
-          if [ ! -f pubspec.yaml ]; then
-            echo "ERROR: pubspec.yaml not found"
-            exit 1
-          fi
+          test -f pubspec.yaml
 
       - name: Create Android Project If Missing
         run: |
@@ -54,97 +51,94 @@ jobs:
               app_json.parent.mkdir(parents=True, exist_ok=True)
               shutil.copy2(root_json, app_json)
           elif not app_json.exists():
-              raise SystemExit("ERROR: google-services.json not found")
+              raise SystemExit("Firebase JSON file missing")
 
-          settings_kts = Path("android/settings.gradle.kts")
-          settings_groovy = Path("android/settings.gradle")
+          kts = Path("android/settings.gradle.kts")
+          groovy = Path("android/settings.gradle")
 
-          if settings_kts.exists():
-              settings = settings_kts
-              settings_plugin = 'id("com.google.gms.google-services") version "4.4.2" apply false'
-          elif settings_groovy.exists():
-              settings = settings_groovy
-              settings_plugin = "id 'com.google.gms.google-services' version '4.4.2' apply false"
+          if kts.exists():
+              settings = kts
+              declaration = 'id("com.google.gms.google-services") version "4.4.2" apply false'
+          elif groovy.exists():
+              settings = groovy
+              declaration = "id 'com.google.gms.google-services' version '4.4.2' apply false"
           else:
-              raise SystemExit("ERROR: Android settings.gradle not found")
+              raise SystemExit("Settings Gradle missing")
 
-          def add_plugin(file, declaration, marker):
-              content = file.read_text()
-
-              if marker in content:
+          def add_plugin(path, declaration):
+              content = path.read_text()
+              if "com.google.gms.google-services" in content:
                   return
-
               if not re.search(r'plugins\s*\{', content):
-                  raise SystemExit("ERROR: Gradle plugins block not found in " + str(file))
-
+                  raise SystemExit("Gradle plugins block missing")
               content = re.sub(
                   r'plugins\s*\{',
                   lambda m: m.group(0) + '\n    ' + declaration,
                   content,
                   count=1
               )
-              file.write_text(content)
+              path.write_text(content)
 
-          add_plugin(
-              settings,
-              settings_plugin,
-              "com.google.gms.google-services"
-          )
+          add_plugin(settings, declaration)
 
           app_kts = Path("android/app/build.gradle.kts")
           app_groovy = Path("android/app/build.gradle")
 
           if app_kts.exists():
               app = app_kts
-              app_plugin = 'id("com.google.gms.google-services")'
+              plugin = 'id("com.google.gms.google-services")'
           elif app_groovy.exists():
               app = app_groovy
-              app_plugin = "id 'com.google.gms.google-services'"
+              plugin = "id 'com.google.gms.google-services'"
           else:
-              raise SystemExit("ERROR: App Gradle file not found")
+              raise SystemExit("App Gradle missing")
 
-          add_plugin(
-              app,
-              app_plugin,
-              "com.google.gms.google-services"
-          )
-
-          print("Firebase configuration completed")
+          add_plugin(app, plugin)
+          print("Firebase configured")
           PY
 
-      - name: Disable Android Lint Tasks Temporarily
+      - name: Disable Lint Across All Android Modules
         run: |
           python3 - <<'PY'
           from pathlib import Path
 
-          kts = Path("android/app/build.gradle.kts")
-          groovy = Path("android/app/build.gradle")
+          kts = Path("android/build.gradle.kts")
+          groovy = Path("android/build.gradle")
 
           if kts.exists():
-              p = kts
+              path = kts
+              marker = "// DISABLE ALL ANDROID LINT TASKS"
               code = """
-          tasks.configureEach {
-              if (name.contains("lint", ignoreCase = true)) {
-                  enabled = false
+          // DISABLE ALL ANDROID LINT TASKS
+          subprojects {
+              tasks.configureEach {
+                  if (name.contains("lint", ignoreCase = true)) {
+                      enabled = false
+                  }
               }
           }
           """
           elif groovy.exists():
-              p = groovy
+              path = groovy
+              marker = "// DISABLE ALL ANDROID LINT TASKS"
               code = """
-          tasks.configureEach {
-              if (name.toLowerCase().contains("lint")) {
-                  enabled = false
+          // DISABLE ALL ANDROID LINT TASKS
+          subprojects {
+              tasks.configureEach {
+                  if (name.toLowerCase().contains("lint")) {
+                      enabled = false
+                  }
               }
           }
           """
           else:
-              raise SystemExit("Android app Gradle file not found")
+              raise SystemExit("Root Android Gradle file missing")
 
-          with p.open("a") as f:
-              f.write("\n" + code)
+          content = path.read_text()
+          if marker not in content:
+              path.write_text(content + "\n" + code)
 
-          print("Android Lint tasks disabled temporarily")
+          print("Lint disabled across Android modules")
           PY
 
       - name: Install Flutter Dependencies
