@@ -35,7 +35,6 @@ jobs:
           cp google-services.json android/app/google-services.json
           python3 - <<'PY'
           from pathlib import Path
-
           settings = Path("android/settings.gradle")
           s = settings.read_text()
           s = s.replace(
@@ -44,7 +43,6 @@ jobs:
               1
           )
           settings.write_text(s)
-
           app = Path("android/app/build.gradle")
           s = app.read_text()
           s = s.replace(
