@@ -1,5 +1,7 @@
 
+import 'dart:async';
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -11,10 +13,8 @@ import 'package:url_launcher/url_launcher.dart';
 const Color appGreen = Color(0xFF075E54);
 const String shopWhatsApp = '923370335444';
 
-Future<void> main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp();
-  await FirebaseAuth.instance.signInAnonymously();
   runApp(const BalochistanCustomerService());
 }
 
@@ -31,10 +31,148 @@ class BalochistanCustomerService extends StatelessWidget {
         useMaterial3: true,
         scaffoldBackgroundColor: const Color(0xFFF7FAF9),
       ),
-      home: const MainPage(),
+      home: const StartupPage(),
     );
   }
 }
+
+// ================= STARTUP AND FIREBASE =================
+
+class StartupPage extends StatefulWidget {
+  const StartupPage({super.key});
+
+  @override
+  State<StartupPage> createState() => _StartupPageState();
+}
+
+class _StartupPageState extends State<StartupPage> {
+  bool loading = true;
+  bool ready = false;
+  String error = '';
+
+  @override
+  void initState() {
+    super.initState();
+    startFirebase();
+  }
+
+  Future<void> startFirebase() async {
+    if (!mounted) return;
+
+    setState(() {
+      loading = true;
+      ready = false;
+      error = '';
+    });
+
+    try {
+      await Firebase.initializeApp().timeout(
+        const Duration(seconds: 20),
+        onTimeout: () {
+          throw TimeoutException(
+            'Firebase initialization timeout. Internet check karein.',
+          );
+        },
+      );
+
+      if (FirebaseAuth.instance.currentUser == null) {
+        await FirebaseAuth.instance.signInAnonymously().timeout(
+          const Duration(seconds: 15),
+          onTimeout: () {
+            throw TimeoutException(
+              'Firebase login timeout. Dobara koshish karein.',
+            );
+          },
+        );
+      }
+
+      if (!mounted) return;
+
+      setState(() {
+        ready = true;
+        loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        error = e.toString();
+        loading = false;
+        ready = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (ready) {
+      return const MainPage();
+    }
+
+    return Scaffold(
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(25),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(
+                Icons.smartphone,
+                size: 75,
+                color: appGreen,
+              ),
+              const SizedBox(height: 15),
+              const Text(
+                'Balochistan Customer Service',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 21,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 25),
+              if (loading) ...[
+                const CircularProgressIndicator(
+                  color: appGreen,
+                ),
+                const SizedBox(height: 15),
+                const Text('Connecting to server...'),
+              ],
+              if (!loading && error.isNotEmpty) ...[
+                const Icon(
+                  Icons.error_outline,
+                  color: Colors.red,
+                  size: 45,
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Connection failed!',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  error,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 20),
+                FilledButton.icon(
+                  onPressed: startFirebase,
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Try Again'),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ================= MAIN PAGE =================
 
 class MainPage extends StatefulWidget {
   const MainPage({super.key});
@@ -66,9 +204,14 @@ class _MainPageState extends State<MainPage> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          tr('Balochistan Customer Service', 'بلوچستان کسٹمر سروس'),
+          tr(
+            'Balochistan Customer Service',
+            'بلوچستان کسٹمر سروس',
+          ),
           style: const TextStyle(
-              fontWeight: FontWeight.bold, fontSize: 17),
+            fontWeight: FontWeight.bold,
+            fontSize: 17,
+          ),
         ),
         actions: [
           TextButton(
@@ -77,11 +220,15 @@ class _MainPageState extends State<MainPage> {
           ),
         ],
       ),
-      body: IndexedStack(index: selectedTab, children: pages),
+      body: IndexedStack(
+        index: selectedTab,
+        children: pages,
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: selectedTab,
-        onDestinationSelected: (value) =>
-            setState(() => selectedTab = value),
+        onDestinationSelected: (value) {
+          setState(() => selectedTab = value);
+        },
         destinations: [
           NavigationDestination(
             icon: const Icon(Icons.home_outlined),
@@ -105,6 +252,8 @@ class _MainPageState extends State<MainPage> {
     );
   }
 }
+
+// ================= HOME AND ACCESSORIES =================
 
 class HomeTab extends StatefulWidget {
   final bool urdu;
@@ -137,42 +286,48 @@ class _HomeTabState extends State<HomeTab> {
       'name': 'Fast Charger',
       'urdu': 'فاسٹ چارجر',
       'price': 1200,
-      'image': 'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=500'
+      'image':
+          'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=500'
     },
     {
       'id': 2,
       'name': 'Handsfree',
       'urdu': 'ہینڈز فری',
       'price': 650,
-      'image': 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500'
+      'image':
+          'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500'
     },
     {
       'id': 3,
       'name': 'USB Cable',
       'urdu': 'یو ایس بی کیبل',
       'price': 350,
-      'image': 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=500'
+      'image':
+          'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=500'
     },
     {
       'id': 4,
       'name': 'Mobile Cover',
       'urdu': 'موبائل کور',
       'price': 500,
-      'image': 'https://images.unsplash.com/photo-1601593346740-925612772716?w=500'
+      'image':
+          'https://images.unsplash.com/photo-1601593346740-925612772716?w=500'
     },
     {
       'id': 5,
       'name': 'Screen Protector',
       'urdu': 'اسکرین پروٹیکٹر',
       'price': 300,
-      'image': 'https://images.unsplash.com/photo-1512499617640-c74ae3a79d37?w=500'
+      'image':
+          'https://images.unsplash.com/photo-1512499617640-c74ae3a79d37?w=500'
     },
     {
       'id': 6,
       'name': 'Power Bank',
       'urdu': 'پاور بینک',
       'price': 2500,
-      'image': 'https://images.unsplash.com/photo-1609091839311-d5365f9ff1c5?w=500'
+      'image':
+          'https://images.unsplash.com/photo-1609091839311-d5365f9ff1c5?w=500'
     },
   ];
 
@@ -182,8 +337,7 @@ class _HomeTabState extends State<HomeTab> {
             sum + ((p['price'] as int) * (quantities[p['id']] ?? 0)),
       );
 
-  int get count =>
-      quantities.values.fold(0, (a, b) => a + b);
+  int get count => quantities.values.fold(0, (a, b) => a + b);
 
   Future<void> checkout() async {
     final selected = products
@@ -194,7 +348,10 @@ class _HomeTabState extends State<HomeTab> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            tr('Please select products first', 'پہلے پروڈکٹ منتخب کریں'),
+            tr(
+              'Please select products first',
+              'پہلے پروڈکٹ منتخب کریں',
+            ),
           ),
         ),
       );
@@ -241,15 +398,29 @@ class _HomeTabState extends State<HomeTab> {
       ),
     );
 
-    if (ok != true) return;
+    if (ok != true) {
+      name.dispose();
+      phone.dispose();
+      address.dispose();
+      return;
+    }
 
     if (name.text.trim().isEmpty ||
         phone.text.trim().isEmpty ||
         address.text.trim().isEmpty) {
+      name.dispose();
+      phone.dispose();
+      address.dispose();
+
+      if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            tr('Please fill all details', 'تمام معلومات درج کریں'),
+            tr(
+              'Please fill all details',
+              'تمام معلومات درج کریں',
+            ),
           ),
         ),
       );
@@ -267,18 +438,16 @@ class _HomeTabState extends State<HomeTab> {
         'customerName': name.text.trim(),
         'phone': phone.text.trim(),
         'address': address.text.trim(),
-        'items': selected
-            .map(
-              (p) => {
-                'productId': p['id'],
-                'productName': p['name'],
-                'quantity': quantities[p['id']],
-                'unitPrice': p['price'],
-                'subtotal': (p['price'] as int) *
-                    (quantities[p['id']] ?? 0),
-              },
-            )
-            .toList(),
+        'items': selected.map((p) {
+          return {
+            'productId': p['id'],
+            'productName': p['name'],
+            'quantity': quantities[p['id']],
+            'unitPrice': p['price'],
+            'subtotal':
+                (p['price'] as int) * (quantities[p['id']] ?? 0),
+          };
+        }).toList(),
         'total': total,
         'status': 'Pending',
         'createdAt': FieldValue.serverTimestamp(),
@@ -291,7 +460,10 @@ class _HomeTabState extends State<HomeTab> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            tr('Order submitted successfully', 'آپ کا آرڈر جمع ہو گیا ہے'),
+            tr(
+              'Order submitted successfully',
+              'آپ کا آرڈر جمع ہو گیا ہے',
+            ),
           ),
         ),
       );
@@ -302,7 +474,13 @@ class _HomeTabState extends State<HomeTab> {
         );
       }
     } finally {
-      if (mounted) setState(() => sending = false);
+      name.dispose();
+      phone.dispose();
+      address.dispose();
+
+      if (mounted) {
+        setState(() => sending = false);
+      }
     }
   }
 
@@ -310,18 +488,34 @@ class _HomeTabState extends State<HomeTab> {
     final uri = Uri.parse(
       'https://wa.me/$shopWhatsApp?text=${Uri.encodeComponent('Assalam-o-Alaikum, I need help.')}',
     );
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
+
+    try {
+      await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('WhatsApp error: $e')),
+        );
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    search.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final filtered = products
-        .where(
-          (p) => ('${p['name']} ${p['urdu']}')
-              .toLowerCase()
-              .contains(search.text.toLowerCase()),
-        )
-        .toList();
+    final filtered = products.where((p) {
+      return ('${p['name']} ${p['urdu']}')
+          .toLowerCase()
+          .contains(search.text.toLowerCase());
+    }).toList();
 
     return ListView(
       padding: const EdgeInsets.all(14),
@@ -331,14 +525,20 @@ class _HomeTabState extends State<HomeTab> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(22),
             gradient: const LinearGradient(
-              colors: [Color(0xFF064E3B), Color(0xFF0F766E)],
+              colors: [
+                Color(0xFF064E3B),
+                Color(0xFF0F766E),
+              ],
             ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.smartphone,
-                  color: Colors.white, size: 42),
+              const Icon(
+                Icons.smartphone,
+                color: Colors.white,
+                size: 42,
+              ),
               const SizedBox(height: 10),
               Text(
                 tr(
@@ -403,7 +603,10 @@ class _HomeTabState extends State<HomeTab> {
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
             prefixIcon: const Icon(Icons.search),
-            hintText: tr('Search accessories', 'لوازمات تلاش کریں'),
+            hintText: tr(
+              'Search accessories',
+              'لوازمات تلاش کریں',
+            ),
             border: const OutlineInputBorder(),
           ),
         ),
@@ -424,11 +627,16 @@ class _HomeTabState extends State<HomeTab> {
                       width: 76,
                       height: 76,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => const SizedBox(
-                        width: 76,
-                        height: 76,
-                        child: Icon(Icons.phone_android, size: 38),
-                      ),
+                      errorBuilder: (_, __, ___) {
+                        return const SizedBox(
+                          width: 76,
+                          height: 76,
+                          child: Icon(
+                            Icons.phone_android,
+                            size: 38,
+                          ),
+                        );
+                      },
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -450,9 +658,11 @@ class _HomeTabState extends State<HomeTab> {
                           children: [
                             IconButton(
                               onPressed: q > 0
-                                  ? () => setState(
-                                        () => quantities[id] = q - 1,
-                                      )
+                                  ? () {
+                                      setState(() {
+                                        quantities[id] = q - 1;
+                                      });
+                                    }
                                   : null,
                               icon: const Icon(
                                 Icons.remove_circle_outline,
@@ -460,9 +670,11 @@ class _HomeTabState extends State<HomeTab> {
                             ),
                             Text('$q'),
                             IconButton(
-                              onPressed: () => setState(
-                                () => quantities[id] = q + 1,
-                              ),
+                              onPressed: () {
+                                setState(() {
+                                  quantities[id] = q + 1;
+                                });
+                              },
                               icon: const Icon(
                                 Icons.add_circle_outline,
                               ),
@@ -479,8 +691,12 @@ class _HomeTabState extends State<HomeTab> {
         }),
         Card(
           child: ListTile(
-            title: Text('${tr('Cart items', 'کارٹ میں اشیاء')}: $count'),
-            subtitle: Text('${tr('Total', 'کل رقم')}: Rs. $total'),
+            title: Text(
+              '${tr('Cart items', 'کارٹ میں اشیاء')}: $count',
+            ),
+            subtitle: Text(
+              '${tr('Total', 'کل رقم')}: Rs. $total',
+            ),
             trailing: ElevatedButton(
               onPressed: sending ? null : checkout,
               child: Text(
@@ -493,19 +709,28 @@ class _HomeTabState extends State<HomeTab> {
         ),
         Card(
           child: ListTile(
-            leading: const Icon(Icons.chat, color: appGreen),
-            title: Text(tr('Contact Support', 'کسٹمر سپورٹ')),
+            leading: const Icon(
+              Icons.chat,
+              color: appGreen,
+            ),
+            title: Text(
+              tr('Contact Support', 'کسٹمر سپورٹ'),
+            ),
             subtitle: const Text('WhatsApp: 0337 0335444'),
             onTap: openWhatsApp,
           ),
         ),
         Center(
-          child: Text(tr('Quetta, Balochistan', 'کوئٹہ، بلوچستان')),
+          child: Text(
+            tr('Quetta, Balochistan', 'کوئٹہ، بلوچستان'),
+          ),
         ),
       ],
     );
   }
 }
+
+// ================= HOME ACTION BUTTON =================
 
 class _HomeAction extends StatelessWidget {
   final IconData icon;
@@ -534,19 +759,30 @@ class _HomeAction extends StatelessWidget {
         ),
         title: Text(
           title,
-          style: const TextStyle(fontWeight: FontWeight.w700),
+          style: const TextStyle(
+            fontWeight: FontWeight.w700,
+          ),
         ),
         subtitle: Text(subtitle),
-        trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+        trailing: const Icon(
+          Icons.arrow_forward_ios,
+          size: 16,
+        ),
         onTap: onTap,
       ),
     );
   }
 }
 
+// ================= REPAIR BOOKING =================
+
 class RepairTab extends StatefulWidget {
   final bool urdu;
-  const RepairTab({super.key, required this.urdu});
+
+  const RepairTab({
+    super.key,
+    required this.urdu,
+  });
 
   @override
   State<RepairTab> createState() => _RepairTabState();
@@ -558,6 +794,7 @@ class _RepairTabState extends State<RepairTab> {
   final model = TextEditingController();
   final issue = TextEditingController();
   final picker = ImagePicker();
+
   XFile? photo;
   bool delivery = false;
   bool sending = false;
@@ -573,16 +810,23 @@ class _RepairTabState extends State<RepairTab> {
             ListTile(
               leading: const Icon(Icons.photo_library),
               title: Text(
-                tr('Choose from gallery', 'گیلری سے تصویر لیں'),
+                tr(
+                  'Choose from gallery',
+                  'گیلری سے تصویر لیں',
+                ),
               ),
-              onTap: () =>
-                  Navigator.pop(context, ImageSource.gallery),
+              onTap: () {
+                Navigator.pop(context, ImageSource.gallery);
+              },
             ),
             ListTile(
               leading: const Icon(Icons.camera_alt),
-              title: Text(tr('Take a picture', 'تصویر بنائیں')),
-              onTap: () =>
-                  Navigator.pop(context, ImageSource.camera),
+              title: Text(
+                tr('Take a picture', 'تصویر بنائیں'),
+              ),
+              onTap: () {
+                Navigator.pop(context, ImageSource.camera);
+              },
             ),
           ],
         ),
@@ -591,26 +835,37 @@ class _RepairTabState extends State<RepairTab> {
 
     if (source == null) return;
 
-    final picked = await picker.pickImage(
-      source: source,
-      imageQuality: 75,
-      maxWidth: 1400,
-    );
+    try {
+      final picked = await picker.pickImage(
+        source: source,
+        imageQuality: 75,
+        maxWidth: 1400,
+      );
 
-    if (picked != null && mounted) {
-      setState(() => photo = picked);
+      if (picked != null && mounted) {
+        setState(() => photo = picked);
+      }
+    } catch (e) {
+      if (mounted) {
+        _message('Picture error: $e');
+      }
     }
   }
 
-  Future<String?> uploadPhoto(XFile file, String folder) async {
+  Future<String?> uploadPhoto(
+    XFile file,
+    String folder,
+  ) async {
     final uid = FirebaseAuth.instance.currentUser!.uid;
-    final fileName = '${DateTime.now().millisecondsSinceEpoch}.jpg';
+    final fileName =
+        '${DateTime.now().millisecondsSinceEpoch}.jpg';
+
     final ref = FirebaseStorage.instance.ref(
       '$folder/$uid/$fileName',
     );
 
     await ref.putFile(File(file.path));
-    return ref.getDownloadURL();
+    return await ref.getDownloadURL();
   }
 
   Future<void> submit() async {
@@ -633,7 +888,10 @@ class _RepairTabState extends State<RepairTab> {
       String? photoUrl;
 
       if (photo != null) {
-        photoUrl = await uploadPhoto(photo!, 'repair_photos');
+        photoUrl = await uploadPhoto(
+          photo!,
+          'repair_photos',
+        );
       }
 
       await FirebaseFirestore.instance.collection('bookings').add({
@@ -674,11 +932,15 @@ class _RepairTabState extends State<RepairTab> {
         '${tr('Could not submit booking', 'بکنگ جمع نہیں ہو سکی')}: $e',
       );
     } finally {
-      if (mounted) setState(() => sending = false);
+      if (mounted) {
+        setState(() => sending = false);
+      }
     }
   }
 
   void _message(String value) {
+    if (!mounted) return;
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(value)),
     );
@@ -711,16 +973,24 @@ class _RepairTabState extends State<RepairTab> {
           tr('Phone number *', 'فون نمبر *'),
           type: TextInputType.phone,
         ),
-        _field(model, tr('Mobile model *', 'موبائل ماڈل *')),
+        _field(
+          model,
+          tr('Mobile model *', 'موبائل ماڈل *'),
+        ),
         _field(
           issue,
-          tr('Describe mobile problem *', 'موبائل کا مسئلہ بتائیں *'),
+          tr(
+            'Describe mobile problem *',
+            'موبائل کا مسئلہ بتائیں *',
+          ),
           lines: 4,
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           value: delivery,
-          onChanged: (value) => setState(() => delivery = value),
+          onChanged: (value) {
+            setState(() => delivery = value);
+          },
           title: Text(
             tr(
               'Home pickup and delivery',
@@ -750,7 +1020,9 @@ class _RepairTabState extends State<RepairTab> {
               ? const SizedBox(
                   width: 18,
                   height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                  ),
                 )
               : const Icon(Icons.send),
           label: Text(
@@ -775,9 +1047,15 @@ class _RepairTabState extends State<RepairTab> {
   }
 }
 
+// ================= UC ORDER =================
+
 class UcTab extends StatefulWidget {
   final bool urdu;
-  const UcTab({super.key, required this.urdu});
+
+  const UcTab({
+    super.key,
+    required this.urdu,
+  });
 
   @override
   State<UcTab> createState() => _UcTabState();
@@ -789,6 +1067,7 @@ class _UcTabState extends State<UcTab> {
   final phone = TextEditingController();
   final amount = TextEditingController();
   final picker = ImagePicker();
+
   XFile? receipt;
   bool sending = false;
 
@@ -808,8 +1087,9 @@ class _UcTabState extends State<UcTab> {
                   'ٹرانزیکشن کی تصویر منتخب کریں',
                 ),
               ),
-              onTap: () =>
-                  Navigator.pop(context, ImageSource.gallery),
+              onTap: () {
+                Navigator.pop(context, ImageSource.gallery);
+              },
             ),
             ListTile(
               leading: const Icon(Icons.camera_alt),
@@ -819,8 +1099,9 @@ class _UcTabState extends State<UcTab> {
                   'ٹرانزیکشن کی تصویر بنائیں',
                 ),
               ),
-              onTap: () =>
-                  Navigator.pop(context, ImageSource.camera),
+              onTap: () {
+                Navigator.pop(context, ImageSource.camera);
+              },
             ),
           ],
         ),
@@ -829,14 +1110,20 @@ class _UcTabState extends State<UcTab> {
 
     if (source == null) return;
 
-    final picked = await picker.pickImage(
-      source: source,
-      imageQuality: 80,
-      maxWidth: 1600,
-    );
+    try {
+      final picked = await picker.pickImage(
+        source: source,
+        imageQuality: 80,
+        maxWidth: 1600,
+      );
 
-    if (picked != null && mounted) {
-      setState(() => receipt = picked);
+      if (picked != null && mounted) {
+        setState(() => receipt = picked);
+      }
+    } catch (e) {
+      if (mounted) {
+        _message('Picture error: $e');
+      }
     }
   }
 
@@ -859,7 +1146,9 @@ class _UcTabState extends State<UcTab> {
 
     try {
       final uid = FirebaseAuth.instance.currentUser!.uid;
-      final fileName = '${DateTime.now().millisecondsSinceEpoch}.jpg';
+      final fileName =
+          '${DateTime.now().millisecondsSinceEpoch}.jpg';
+
       final storageRef = FirebaseStorage.instance.ref(
         'uc_receipts/$uid/$fileName',
       );
@@ -899,11 +1188,15 @@ class _UcTabState extends State<UcTab> {
         '${tr('Could not submit UC order', 'UC آرڈر جمع نہیں ہو سکا')}: $e',
       );
     } finally {
-      if (mounted) setState(() => sending = false);
+      if (mounted) {
+        setState(() => sending = false);
+      }
     }
   }
 
   void _message(String value) {
+    if (!mounted) return;
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(value)),
     );
@@ -937,8 +1230,14 @@ class _UcTabState extends State<UcTab> {
           ),
         ),
         const SizedBox(height: 16),
-        _field(playerId, tr('Player ID *', 'Player ID *')),
-        _field(playerName, tr('Player Name *', 'Player Name *')),
+        _field(
+          playerId,
+          tr('Player ID *', 'Player ID *'),
+        ),
+        _field(
+          playerName,
+          tr('Player Name *', 'Player Name *'),
+        ),
         _field(
           phone,
           tr('Your phone number *', 'آپ کا فون نمبر *'),
@@ -970,13 +1269,18 @@ class _UcTabState extends State<UcTab> {
               ? const SizedBox(
                   width: 18,
                   height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                  ),
                 )
               : const Icon(Icons.send),
           label: Text(
             sending
                 ? tr('Please wait...', 'انتظار کریں...')
-                : tr('Submit UC Order', 'UC آرڈر جمع کریں'),
+                : tr(
+                    'Submit UC Order',
+                    'UC آرڈر جمع کریں',
+                  ),
           ),
         ),
         const SizedBox(height: 8),
@@ -992,15 +1296,34 @@ class _UcTabState extends State<UcTab> {
   }
 }
 
+// ================= MY ORDERS =================
+
 class OrdersTab extends StatelessWidget {
   final bool urdu;
-  const OrdersTab({super.key, required this.urdu});
+
+  const OrdersTab({
+    super.key,
+    required this.urdu,
+  });
 
   String tr(String en, String ur) => urdu ? ur : en;
 
   @override
   Widget build(BuildContext context) {
-    final uid = FirebaseAuth.instance.currentUser!.uid;
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) {
+      return Center(
+        child: Text(
+          tr(
+            'Please reconnect to the server.',
+            'براہ کرم سرور سے دوبارہ رابطہ کریں۔',
+          ),
+        ),
+      );
+    }
+
+    final uid = user.uid;
 
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: FirebaseFirestore.instance
@@ -1010,23 +1333,32 @@ class OrdersTab extends StatelessWidget {
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return Center(
-            child: Text(
-              '${tr('Error loading orders', 'آرڈرز لوڈ نہیں ہو سکے')}: ${snapshot.error}',
+            child: Padding(
+              padding: const EdgeInsets.all(15),
+              child: Text(
+                '${tr('Error loading orders', 'آرڈرز لوڈ نہیں ہو سکے')}: ${snapshot.error}',
+                textAlign: TextAlign.center,
+              ),
             ),
           );
         }
 
-        if (!snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
+        if (snapshot.connectionState == ConnectionState.waiting &&
+            !snapshot.hasData) {
+          return const Center(
+            child: CircularProgressIndicator(),
+          );
         }
 
-        final docs = snapshot.data!.docs.toList()
-          ..sort((a, b) {
-            final ad = a.data()['createdAt'] as Timestamp?;
-            final bd = b.data()['createdAt'] as Timestamp?;
-            return (bd?.millisecondsSinceEpoch ?? 0)
-                .compareTo(ad?.millisecondsSinceEpoch ?? 0);
-          });
+        final docs = snapshot.data?.docs.toList() ?? [];
+
+        docs.sort((a, b) {
+          final ad = a.data()['createdAt'] as Timestamp?;
+          final bd = b.data()['createdAt'] as Timestamp?;
+
+          return (bd?.millisecondsSinceEpoch ?? 0)
+              .compareTo(ad?.millisecondsSinceEpoch ?? 0);
+        });
 
         if (docs.isEmpty) {
           return Center(
@@ -1044,9 +1376,12 @@ class OrdersTab extends StatelessWidget {
           itemCount: docs.length,
           itemBuilder: (context, index) {
             final data = docs[index].data();
+
             final isUc = data['type'] == 'uc';
             final isAccessory = data['type'] == 'accessory';
-            final status = (data['status'] ?? 'Pending').toString();
+
+            final status =
+                (data['status'] ?? 'Pending').toString();
 
             final title = isAccessory
                 ? tr(
@@ -1058,11 +1393,9 @@ class OrdersTab extends StatelessWidget {
                     : '${tr('Repair', 'مرمت')} - ${data['mobileModel'] ?? ''}';
 
             final itemText = (data['items'] as List? ?? [])
-                .map(
-                  (e) =>
-                      '${e['productName']} x${e['quantity']}',
-                )
-                .join(', ');
+                .map((e) {
+                  return '${e['productName']} x${e['quantity']}';
+                }).join(', ');
 
             final subtitle = isAccessory
                 ? '$itemText\n${data['address'] ?? ''}'
@@ -1077,13 +1410,17 @@ class OrdersTab extends StatelessWidget {
                   child: Icon(
                     isAccessory
                         ? Icons.shopping_bag
-                        : (isUc ? Icons.sports_esports : Icons.build),
+                        : (isUc
+                            ? Icons.sports_esports
+                            : Icons.build),
                     color: appGreen,
                   ),
                 ),
                 title: Text(
                   title,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 subtitle: Text(
                   '$subtitle\n${tr('Status', 'اسٹیٹس')}: $status',
@@ -1106,6 +1443,8 @@ class OrdersTab extends StatelessWidget {
   }
 }
 
+// ================= COMMON TEXT FIELD =================
+
 Widget _field(
   TextEditingController controller,
   String label, {
@@ -1127,6 +1466,8 @@ Widget _field(
     ),
   );
 }
+
+// ================= SELECTED PHOTO =================
 
 class _SelectedPhoto extends StatelessWidget {
   final XFile file;
@@ -1153,7 +1494,9 @@ class _SelectedPhoto extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          const Expanded(child: Text('Picture selected')),
+          const Expanded(
+            child: Text('Picture selected'),
+          ),
           IconButton(
             onPressed: onRemove,
             icon: const Icon(
