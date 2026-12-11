@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:firebase_storage/firebase_storage.dart';
@@ -11,11 +12,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  try {
-    await Firebase.initializeApp();
-  } catch (e) {
-    debugPrint('Firebase Error: $e');
-  }
+  await Firebase.initializeApp();
   runApp(const BalochistanApp());
 }
 
@@ -28,9 +25,9 @@ class Product {
   final String name;
   final String category;
   final double price;
-  final String image;
+  final String imageUrl;
 
-  Product(this.name, this.category, this.price, this.image);
+  const Product(this.name, this.category, this.price, this.imageUrl);
 }
 
 final List<String> categories = [
@@ -48,36 +45,55 @@ final List<String> categories = [
   'Modem / Router',
 ];
 
+const String chargerPhoto =
+    'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=500';
+const String headphonePhoto =
+    'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500';
+const String cablePhoto =
+    'https://images.unsplash.com/photo-1615526675159-e248c3021d3f?w=500';
+const String coverPhoto =
+    'https://images.unsplash.com/photo-1601593346740-925612772716?w=500';
+const String powerBankPhoto =
+    'https://images.unsplash.com/photo-1609091839311-d5365f9ff1c5?w=500';
+const String speakerPhoto =
+    'https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?w=500';
+const String computerPhoto =
+    'https://images.unsplash.com/photo-1527814050087-3793815479db?w=500';
+const String routerPhoto =
+    'https://images.unsplash.com/photo-1606904825846-647eb07f5be2?w=500';
+const String electricPhoto =
+    'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=500';
+
 final List<Product> products = [
-  Product('Fast Charger', 'Chargers', 1200, '🔌'),
-  Product('Original Charger', 'Chargers', 1800, '⚡'),
-  Product('Type-C Charger', 'Chargers', 1500, '🔋'),
-  Product('Wired Handsfree', 'Handsfree', 500, '🎧'),
-  Product('Bluetooth Handsfree', 'Handsfree', 2500, '🎵'),
-  Product('Gaming Handsfree', 'Handsfree', 1800, '🎮'),
-  Product('Type-C Cable', 'USB Cables', 350, '🔌'),
-  Product('iPhone Cable', 'USB Cables', 700, '📱'),
-  Product('Fast Charging Cable', 'USB Cables', 600, '⚡'),
-  Product('Silicone Cover', 'Mobile Covers', 400, '📱'),
-  Product('Premium Cover', 'Mobile Covers', 800, '📲'),
-  Product('Tempered Glass', 'Screen Protectors', 300, '🛡️'),
-  Product('Privacy Glass', 'Screen Protectors', 600, '🛡️'),
-  Product('Power Bank 10000mAh', 'Power Banks', 3500, '🔋'),
-  Product('Power Bank 20000mAh', 'Power Banks', 5500, '🔋'),
-  Product('Bluetooth Speaker', 'Bluetooth Speakers', 2200, '🔊'),
-  Product('Computer Mouse', 'Computer Accessories', 900, '🖱️'),
-  Product('Computer Keyboard', 'Computer Accessories', 1800, '⌨️'),
-  Product('USB Flash Drive', 'Computer Accessories', 1200, '💾'),
-  Product('LED Bulb', 'Electric', 350, '💡'),
-  Product('Extension Board', 'Electric', 1000, '🔌'),
-  Product('Electric Adapter', 'Electric', 500, '⚡'),
-  Product('MP3 Player', 'MP3', 1800, '🎵'),
-  Product('MP3 Memory Card', 'MP3', 700, '💾'),
-  Product('MP3 Cable', 'MP3', 300, '🔌'),
-  Product('WiFi Modem', 'Modem / Router', 3500, '📡'),
-  Product('WiFi Router', 'Modem / Router', 4500, '📶'),
-  Product('Router Adapter', 'Modem / Router', 800, '🔌'),
-  Product('Other Accessory', 'Other Accessories', 500, '📦'),
+  Product('Fast Charger', 'Chargers', 1200, chargerPhoto),
+  Product('Original Charger', 'Chargers', 1800, chargerPhoto),
+  Product('Type-C Charger', 'Chargers', 1500, chargerPhoto),
+  Product('Wired Handsfree', 'Handsfree', 500, headphonePhoto),
+  Product('Bluetooth Handsfree', 'Handsfree', 2500, headphonePhoto),
+  Product('Gaming Handsfree', 'Handsfree', 1800, headphonePhoto),
+  Product('Type-C Cable', 'USB Cables', 350, cablePhoto),
+  Product('iPhone Cable', 'USB Cables', 700, cablePhoto),
+  Product('Fast Charging Cable', 'USB Cables', 600, cablePhoto),
+  Product('Silicone Cover', 'Mobile Covers', 400, coverPhoto),
+  Product('Premium Cover', 'Mobile Covers', 800, coverPhoto),
+  Product('Tempered Glass', 'Screen Protectors', 300, coverPhoto),
+  Product('Privacy Glass', 'Screen Protectors', 600, coverPhoto),
+  Product('Power Bank 10000mAh', 'Power Banks', 3500, powerBankPhoto),
+  Product('Power Bank 20000mAh', 'Power Banks', 5500, powerBankPhoto),
+  Product('Bluetooth Speaker', 'Bluetooth Speakers', 2200, speakerPhoto),
+  Product('Computer Mouse', 'Computer Accessories', 900, computerPhoto),
+  Product('Computer Keyboard', 'Computer Accessories', 1800, computerPhoto),
+  Product('USB Flash Drive', 'Computer Accessories', 1200, computerPhoto),
+  Product('LED Bulb', 'Electric', 350, electricPhoto),
+  Product('Extension Board', 'Electric', 1000, electricPhoto),
+  Product('Electric Adapter', 'Electric', 500, chargerPhoto),
+  Product('MP3 Player', 'MP3', 1800, speakerPhoto),
+  Product('MP3 Memory Card', 'MP3', 700, computerPhoto),
+  Product('MP3 Cable', 'MP3', 300, cablePhoto),
+  Product('WiFi Modem', 'Modem / Router', 3500, routerPhoto),
+  Product('WiFi Router', 'Modem / Router', 4500, routerPhoto),
+  Product('Router Adapter', 'Modem / Router', 800, chargerPhoto),
+  Product('Other Accessory', 'Other Accessories', 500, coverPhoto),
 ];
 
 class BalochistanApp extends StatelessWidget {
@@ -113,10 +129,219 @@ class BalochistanApp extends StatelessWidget {
         ),
         useMaterial3: true,
       ),
-      home: const MainScreen(),
+      home: const AuthGate(),
     );
   }
 }
+
+// AUTHENTICATION
+
+class AuthGate extends StatelessWidget {
+  const AuthGate({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<User?>(
+      stream: FirebaseAuth.instance.authStateChanges(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+
+        if (snapshot.hasData) {
+          return const MainScreen();
+        }
+
+        return const LoginPage();
+      },
+    );
+  }
+}
+
+class LoginPage extends StatefulWidget {
+  const LoginPage({super.key});
+
+  @override
+  State<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage> {
+  final email = TextEditingController();
+  final password = TextEditingController();
+
+  bool loading = false;
+  bool obscure = true;
+
+  @override
+  void dispose() {
+    email.dispose();
+    password.dispose();
+    super.dispose();
+  }
+
+  void message(String value) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(value)),
+    );
+  }
+
+  Future<void> login() async {
+    if (email.text.trim().isEmpty || password.text.isEmpty) {
+      message('Please enter email and password');
+      return;
+    }
+
+    setState(() => loading = true);
+
+    try {
+      await FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: email.text.trim(),
+        password: password.text,
+      );
+    } on FirebaseAuthException catch (e) {
+      message(e.message ?? 'Login failed');
+    } catch (e) {
+      message('Error: $e');
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Future<void> signup() async {
+    if (email.text.trim().isEmpty || password.text.length < 6) {
+      message('Enter email and a password of at least 6 characters');
+      return;
+    }
+
+    setState(() => loading = true);
+
+    try {
+      await FirebaseAuth.instance.createUserWithEmailAndPassword(
+        email: email.text.trim(),
+        password: password.text,
+      );
+      message('Account created successfully');
+    } on FirebaseAuthException catch (e) {
+      message(e.message ?? 'Account creation failed');
+    } catch (e) {
+      message('Error: $e');
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Future<void> forgotPassword() async {
+    if (email.text.trim().isEmpty) {
+      message('Please enter your email first');
+      return;
+    }
+
+    try {
+      await FirebaseAuth.instance.sendPasswordResetEmail(
+        email: email.text.trim(),
+      );
+      message('Password reset email has been sent');
+    } on FirebaseAuthException catch (e) {
+      message(e.message ?? 'Unable to send reset email');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(25),
+          child: Column(
+            children: [
+              const Icon(
+                Icons.phone_android,
+                color: primaryColor,
+                size: 75,
+              ),
+              const SizedBox(height: 15),
+              const Text(
+                'Balochistan Customer Service',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 35),
+              const Text(
+                'Customer Login',
+                style: TextStyle(
+                  fontSize: 23,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 20),
+              TextField(
+                controller: email,
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(
+                  labelText: 'Email Address',
+                  prefixIcon: Icon(Icons.email),
+                ),
+              ),
+              const SizedBox(height: 15),
+              TextField(
+                controller: password,
+                obscureText: obscure,
+                decoration: InputDecoration(
+                  labelText: 'Password',
+                  prefixIcon: const Icon(Icons.lock),
+                  suffixIcon: IconButton(
+                    onPressed: () {
+                      setState(() => obscure = !obscure);
+                    },
+                    icon: Icon(
+                      obscure ? Icons.visibility : Icons.visibility_off,
+                    ),
+                  ),
+                ),
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: loading ? null : forgotPassword,
+                  child: const Text('Forgot Password?'),
+                ),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: loading ? null : login,
+                  child: Padding(
+                    padding: const EdgeInsets.all(13),
+                    child: loading
+                        ? const CircularProgressIndicator()
+                        : const Text('LOGIN'),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  onPressed: loading ? null : signup,
+                  child: const Text('CREATE NEW ACCOUNT'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// MAIN SCREEN
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -163,6 +388,10 @@ class _MainScreenState extends State<MainScreen> {
     String phone,
     String address,
   ) async {
+    if (cart.isEmpty) return;
+
+    final user = FirebaseAuth.instance.currentUser;
+
     final orderItems = cart.entries.map((entry) {
       return {
         'product': entry.key.name,
@@ -179,6 +408,8 @@ class _MainScreenState extends State<MainScreen> {
         'customerName': name,
         'phone': phone,
         'address': address,
+        'email': user?.email ?? '',
+        'userId': user?.uid ?? '',
         'items': orderItems,
         'total': total,
         'status': 'Pending',
@@ -193,7 +424,9 @@ class _MainScreenState extends State<MainScreen> {
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Order submitted successfully!')),
+        const SnackBar(
+          content: Text('Order submitted successfully!'),
+        ),
       );
     } catch (e) {
       if (!mounted) return;
@@ -203,25 +436,30 @@ class _MainScreenState extends State<MainScreen> {
     }
   }
 
+  void openCategory(String category) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CategoryPage(
+          category: category,
+          cart: cart,
+          onAdd: addProduct,
+          onDecrease: decreaseProduct,
+        ),
+      ),
+    ).then((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final pages = [
       HomePage(
-        onCategoryTap: (category) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => CategoryPage(
-                category: category,
-                cart: cart,
-                onAdd: addProduct,
-                onDecrease: decreaseProduct,
-              ),
-            ),
-          ).then((_) {
-            if (mounted) setState(() {});
-          });
-        },
+        cart: cart,
+        onAdd: addProduct,
+        onDecrease: decreaseProduct,
+        onCategoryTap: openCategory,
       ),
       CartPage(
         cart: cart,
@@ -294,10 +532,16 @@ class _MainScreenState extends State<MainScreen> {
 // HOME SCREEN
 
 class HomePage extends StatelessWidget {
+  final Map<Product, int> cart;
+  final Function(Product) onAdd;
+  final Function(Product) onDecrease;
   final Function(String) onCategoryTap;
 
   const HomePage({
     super.key,
+    required this.cart,
+    required this.onAdd,
+    required this.onDecrease,
     required this.onCategoryTap,
   });
 
@@ -312,15 +556,15 @@ class HomePage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Row(
+                  Row(
                     children: [
-                      Icon(
+                      const Icon(
                         Icons.phone_android,
                         color: primaryColor,
                         size: 34,
                       ),
-                      SizedBox(width: 10),
-                      Expanded(
+                      const SizedBox(width: 10),
+                      const Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -338,8 +582,21 @@ class HomePage extends StatelessWidget {
                           ],
                         ),
                       ),
-                      Icon(Icons.location_on, color: primaryColor),
-                      Text('Quetta'),
+                      const Icon(
+                        Icons.location_on,
+                        color: primaryColor,
+                      ),
+                      const Text('Quetta'),
+                      IconButton(
+                        tooltip: 'Logout',
+                        onPressed: () async {
+                          await FirebaseAuth.instance.signOut();
+                        },
+                        icon: const Icon(
+                          Icons.logout,
+                          color: primaryColor,
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 24),
@@ -377,7 +634,7 @@ class HomePage extends StatelessWidget {
                   ),
                   const SizedBox(height: 25),
                   const Text(
-                    'Categries',
+                    'Categories',
                     style: TextStyle(
                       fontSize: 21,
                       fontWeight: FontWeight.bold,
@@ -408,22 +665,129 @@ class HomePage extends StatelessWidget {
                       },
                     ),
                   ),
-                  const SizedBox(height: 22),
+                  const SizedBox(height: 25),
                   const Text(
-                    'Shop Accessories',
+                    'Featured Accessories',
                     style: TextStyle(
                       fontSize: 21,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Choose a category above to view products.',
-                    style: TextStyle(color: mutedColor),
-                  ),
+                  const SizedBox(height: 12),
                 ],
               ),
             ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            sliver: SliverGrid(
+              delegate: SliverChildBuilderDelegate(
+                (context, index) {
+                  final product = products[index];
+                  final quantity = cart[product] ?? 0;
+
+                  return Container(
+                    decoration: BoxDecoration(
+                      color: cardColor,
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () => onCategoryTap(product.category),
+                            child: SizedBox(
+                              width: double.infinity,
+                              child: Image.network(
+                                product.imageUrl,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) =>
+                                    const Center(
+                                  child: Icon(
+                                    Icons.image_not_supported,
+                                    size: 40,
+                                    color: mutedColor,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(9, 7, 9, 2),
+                          child: Text(
+                            product.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 9),
+                          child: Text(
+                            'Rs. ${product.price.toStringAsFixed(0)}',
+                            style: const TextStyle(
+                              color: primaryColor,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            left: 4,
+                            right: 4,
+                            bottom: 4,
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              IconButton(
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () => onDecrease(product),
+                                icon: const Icon(
+                                  Icons.remove_circle_outline,
+                                  size: 21,
+                                ),
+                              ),
+                              Text(
+                                '$quantity',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              IconButton(
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () => onAdd(product),
+                                icon: const Icon(
+                                  Icons.add_circle,
+                                  color: primaryColor,
+                                  size: 21,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+                childCount: products.length,
+              ),
+              gridDelegate:
+                  const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+                childAspectRatio: 0.68,
+              ),
+            ),
+          ),
+          const SliverToBoxAdapter(
+            child: SizedBox(height: 25),
           ),
         ],
       ),
@@ -497,17 +861,22 @@ class ProductCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
-            height: 65,
-            width: 65,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: bgColor,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              product.image,
-              style: const TextStyle(fontSize: 32),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Image.network(
+              product.imageUrl,
+              height: 65,
+              width: 65,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => Container(
+                height: 65,
+                width: 65,
+                color: bgColor,
+                child: const Icon(
+                  Icons.image_not_supported,
+                  color: mutedColor,
+                ),
+              ),
             ),
           ),
           const SizedBox(width: 12),
@@ -661,6 +1030,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
     }
 
     setState(() => submitting = true);
+
     await widget.onSubmit(
       name.text.trim(),
       phone.text.trim(),
@@ -668,6 +1038,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
     );
 
     if (mounted) setState(() => submitting = false);
+
     if (mounted && Navigator.canPop(context)) {
       Navigator.pop(context);
     }
@@ -766,6 +1137,7 @@ class _RepairPageState extends State<RepairPage> {
         'mobileModel': model.text.trim(),
         'issue': issue.text.trim(),
         'serviceType': serviceType,
+        'userId': FirebaseAuth.instance.currentUser?.uid ?? '',
         'status': 'Pending',
         'createdAt': FieldValue.serverTimestamp(),
       });
@@ -967,15 +1339,13 @@ class _UCPageState extends State<UCPage> {
           .child('pubg_uc_orders')
           .push();
 
-      String imageUrl = '';
-
       final imageRef = FirebaseStorage.instance
           .ref()
           .child('pubg_uc_images')
           .child('${orderRef.key}.jpg');
 
       await imageRef.putFile(selectedImage!);
-      imageUrl = await imageRef.getDownloadURL();
+      final imageUrl = await imageRef.getDownloadURL();
 
       await orderRef.set({
         'playerId': playerId.text.trim(),
@@ -983,6 +1353,7 @@ class _UCPageState extends State<UCPage> {
         'phone': phone.text.trim(),
         'package': selectedPackage,
         'imageUrl': imageUrl,
+        'userId': FirebaseAuth.instance.currentUser?.uid ?? '',
         'status': 'Pending',
         'createdAt': ServerValue.timestamp,
       });
@@ -1147,11 +1518,14 @@ class OrdersPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final userId = FirebaseAuth.instance.currentUser?.uid;
+
     return Scaffold(
       appBar: AppBar(title: const Text('My Orders')),
       body: StreamBuilder<QuerySnapshot>(
         stream: FirebaseFirestore.instance
             .collection('orders')
+            .where('userId', isEqualTo: userId)
             .orderBy('createdAt', descending: true)
             .limit(50)
             .snapshots(),
