@@ -12,14 +12,23 @@ import 'package:image/image.dart' as img;
 import 'package:url_launcher/url_launcher.dart';
 
 const Color appGreen = Color(0xFF075E54);
+const Color accentGreen = Color(0xFF00BFA5);
+const Color darkBackground = Color(0xFF0D1117);
+const Color darkCard = Color(0xFF171D22);
+const Color darkField = Color(0xFF202830);
 const String shopWhatsApp = '923370335444';
 
 final FirebaseFirestore db = FirebaseFirestore.instance;
 
+// ================= PHOTO COMPRESSION =================
+
 Future<String> compressPhoto(XFile file) async {
   final bytes = await file.readAsBytes();
   final decoded = img.decodeImage(bytes);
-  if (decoded == null) throw Exception('Photo could not be processed');
+
+  if (decoded == null) {
+    throw Exception('Photo could not be processed');
+  }
 
   for (final width in [900, 700, 500, 350]) {
     final resized = img.copyResize(
@@ -29,13 +38,17 @@ Future<String> compressPhoto(XFile file) async {
 
     for (final quality in [65, 50, 35, 25]) {
       final compressed = img.encodeJpg(resized, quality: quality);
+
       if (compressed.length <= 350 * 1024) {
         return base64Encode(compressed);
       }
     }
   }
+
   throw Exception('Please select a smaller picture.');
 }
+
+// ================= MAIN =================
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -51,9 +64,29 @@ class BalochistanCustomerService extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'Balochistan Customer Service',
       theme: ThemeData(
-        colorSchemeSeed: appGreen,
+        brightness: Brightness.dark,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: accentGreen,
+          brightness: Brightness.dark,
+          surface: darkCard,
+        ),
+        scaffoldBackgroundColor: darkBackground,
+        cardColor: darkCard,
         useMaterial3: true,
-        scaffoldBackgroundColor: const Color(0xFFF7FAF9),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: darkBackground,
+          foregroundColor: Colors.white,
+          elevation: 0,
+        ),
+        navigationBarTheme: const NavigationBarThemeData(
+          backgroundColor: darkCard,
+          indicatorColor: appGreen,
+        ),
+        inputDecorationTheme: const InputDecorationTheme(
+          filled: true,
+          fillColor: darkField,
+          border: OutlineInputBorder(),
+        ),
       ),
       home: const StartupPage(),
     );
@@ -294,7 +327,7 @@ class _LoginPageState extends State<LoginPage> {
                 const Icon(
                   Icons.smartphone,
                   size: 75,
-                  color: appGreen,
+                  color: accentGreen,
                 ),
                 const SizedBox(height: 12),
                 const Text(
@@ -314,8 +347,7 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                 ),
                 const SizedBox(height: 18),
-                if (isSignup)
-                  _field(name, 'Your name'),
+                if (isSignup) _field(name, 'Your name'),
                 _field(
                   email,
                   'Email address',
@@ -359,9 +391,7 @@ class _LoginPageState extends State<LoginPage> {
                 ),
                 TextButton(
                   onPressed: () {
-                    setState(() {
-                      isSignup = !isSignup;
-                    });
+                    setState(() => isSignup = !isSignup);
                   },
                   child: Text(
                     isSignup
@@ -488,42 +518,48 @@ class _HomeTabState extends State<HomeTab> {
       'name': 'Fast Charger',
       'urdu': 'فاسٹ چارجر',
       'price': 1200,
-      'image': 'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=500'
+      'image':
+          'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=700'
     },
     {
       'id': 2,
       'name': 'Handsfree',
       'urdu': 'ہینڈز فری',
       'price': 650,
-      'image': 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500'
+      'image':
+          'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=700'
     },
     {
       'id': 3,
       'name': 'USB Cable',
       'urdu': 'یو ایس بی کیبل',
       'price': 350,
-      'image': 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=500'
+      'image':
+          'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=700'
     },
     {
       'id': 4,
       'name': 'Mobile Cover',
       'urdu': 'موبائل کور',
       'price': 500,
-      'image': 'https://images.unsplash.com/photo-1601593346740-925612772716?w=500'
+      'image':
+          'https://images.unsplash.com/photo-1601593346740-925612772716?w=700'
     },
     {
       'id': 5,
       'name': 'Screen Protector',
       'urdu': 'اسکرین پروٹیکٹر',
       'price': 300,
-      'image': 'https://images.unsplash.com/photo-1512499617640-c74ae3a79d37?w=500'
+      'image':
+          'https://images.unsplash.com/photo-1512499617640-c74ae3a79d37?w=700'
     },
     {
       'id': 6,
       'name': 'Power Bank',
       'urdu': 'پاور بینک',
       'price': 2500,
-      'image': 'https://images.unsplash.com/photo-1609091839311-d5365f9ff1c5?w=500'
+      'image':
+          'https://images.unsplash.com/photo-1609091839311-d5365f9ff1c5?w=700'
     },
   ];
 
@@ -534,6 +570,13 @@ class _HomeTabState extends State<HomeTab> {
       );
 
   int get count => quantities.values.fold(0, (a, b) => a + b);
+
+  void message(String value) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(value)),
+    );
+  }
 
   Future<void> checkout() async {
     final selected = products
@@ -629,6 +672,7 @@ class _HomeTabState extends State<HomeTab> {
       });
 
       if (!mounted) return;
+
       setState(() => quantities.clear());
       message(tr('Order submitted successfully', 'آرڈر جمع ہوگیا'));
     } catch (e) {
@@ -639,13 +683,6 @@ class _HomeTabState extends State<HomeTab> {
       address.dispose();
       if (mounted) setState(() => sending = false);
     }
-  }
-
-  void message(String value) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(value)),
-    );
   }
 
   @override
@@ -665,18 +702,27 @@ class _HomeTabState extends State<HomeTab> {
     return ListView(
       padding: const EdgeInsets.all(14),
       children: [
+        // WELCOME BANNER
+
         Container(
           padding: const EdgeInsets.all(22),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(22),
             gradient: const LinearGradient(
-              colors: [Color(0xFF064E3B), Color(0xFF0F766E)],
+              colors: [
+                Color(0xFF064E3B),
+                Color(0xFF0F766E),
+              ],
             ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.smartphone, color: Colors.white, size: 42),
+              const Icon(
+                Icons.smartphone,
+                color: Colors.white,
+                size: 42,
+              ),
               const SizedBox(height: 10),
               Text(
                 tr(
@@ -689,116 +735,342 @@ class _HomeTabState extends State<HomeTab> {
                   fontWeight: FontWeight.bold,
                 ),
               ),
+              const SizedBox(height: 7),
               Text(
                 tr(
                   'Mobile accessories available in Quetta.',
                   'کوئٹہ میں موبائل لوازمات دستیاب ہیں۔',
                 ),
-                style: const TextStyle(color: Colors.white70),
+                style: const TextStyle(
+                  color: Colors.white70,
+                  fontSize: 14,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.location_on,
+                    color: Colors.white70,
+                    size: 17,
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    tr('Quetta, Balochistan', 'کوئٹہ، بلوچستان'),
+                    style: const TextStyle(color: Colors.white70),
+                  ),
+                ],
               ),
             ],
           ),
         ),
-        const SizedBox(height: 18),
-        Text(
-          tr('Accessories', 'موبائل لوازمات'),
-          style: const TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-          ),
+
+        const SizedBox(height: 22),
+
+        // PRODUCT HEADING
+
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              tr('Our Products', 'ہماری مصنوعات'),
+              style: const TextStyle(
+                fontSize: 21,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            Text(
+              '${filtered.length} ${tr('Products', 'پروڈکٹس')}',
+              style: const TextStyle(
+                color: accentGreen,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 8),
+
+        const SizedBox(height: 12),
+
+        // SEARCH
+
         TextField(
           controller: search,
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
-            prefixIcon: const Icon(Icons.search),
-            hintText: tr('Search accessories', 'لوازمات تلاش کریں'),
-            border: const OutlineInputBorder(),
+            prefixIcon: const Icon(Icons.search, color: accentGreen),
+            hintText: tr('Search accessories...', 'لوازمات تلاش کریں...'),
+            filled: true,
+            fillColor: darkField,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide.none,
+            ),
           ),
         ),
-        const SizedBox(height: 8),
+
+        const SizedBox(height: 16),
+
+        // PREMIUM PRODUCT CARDS
+
         ...filtered.map((p) {
           final id = p['id'] as int;
           final q = quantities[id] ?? 0;
+          final price = p['price'] as int;
 
           return Card(
-            child: Padding(
-              padding: const EdgeInsets.all(10),
-              child: Row(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Image.network(
+            color: darkCard,
+            margin: const EdgeInsets.only(bottom: 18),
+            elevation: 4,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+              side: BorderSide(
+                color: Colors.white.withOpacity(0.08),
+              ),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // PRODUCT IMAGE
+
+                Stack(
+                  children: [
+                    Image.network(
                       p['image'] as String,
-                      width: 76,
-                      height: 76,
+                      width: double.infinity,
+                      height: 210,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => const SizedBox(
-                        width: 76,
-                        height: 76,
-                        child: Icon(Icons.phone_android, size: 38),
+                      loadingBuilder: (context, child, progress) {
+                        if (progress == null) return child;
+
+                        return Container(
+                          height: 210,
+                          color: darkField,
+                          child: const Center(
+                            child: CircularProgressIndicator(
+                              color: accentGreen,
+                            ),
+                          ),
+                        );
+                      },
+                      errorBuilder: (_, __, ___) => Container(
+                        height: 210,
+                        width: double.infinity,
+                        color: darkField,
+                        child: const Center(
+                          child: Icon(
+                            Icons.phone_android,
+                            size: 65,
+                            color: Colors.white54,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          tr(p['name'] as String, p['urdu'] as String),
-                          style: const TextStyle(fontWeight: FontWeight.bold),
+                    Positioned(
+                      top: 12,
+                      right: 12,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 7,
                         ),
-                        Text('Rs. ${p['price']}'),
-                        Row(
-                          children: [
-                            IconButton(
-                              onPressed: q > 0
-                                  ? () => setState(
-                                        () => quantities[id] = q - 1,
-                                      )
-                                  : null,
-                              icon: const Icon(Icons.remove_circle_outline),
+                        decoration: BoxDecoration(
+                          color: appGreen,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          tr('Available', 'دستیاب'),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+
+                // PRODUCT DETAILS
+
+                Padding(
+                  padding: const EdgeInsets.all(15),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        tr(
+                          p['name'] as String,
+                          p['urdu'] as String,
+                        ),
+                        style: const TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+
+                      const SizedBox(height: 7),
+
+                      Text(
+                        'Rs. $price',
+                        style: const TextStyle(
+                          fontSize: 21,
+                          color: accentGreen,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+
+                      const Divider(height: 25),
+
+                      // QUANTITY
+
+                      Row(
+                        mainAxisAlignment:
+                            MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            tr('Quantity', 'تعداد'),
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
                             ),
-                            Text('$q'),
-                            IconButton(
-                              onPressed: () => setState(
-                                () => quantities[id] = q + 1,
+                          ),
+                          Row(
+                            children: [
+                              IconButton.filledTonal(
+                                onPressed: q > 0
+                                    ? () => setState(() {
+                                          quantities[id] = q - 1;
+                                        })
+                                    : null,
+                                icon: const Icon(Icons.remove),
                               ),
-                              icon: const Icon(Icons.add_circle_outline),
+                              SizedBox(
+                                width: 38,
+                                child: Text(
+                                  '$q',
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                              IconButton.filled(
+                                style: IconButton.styleFrom(
+                                  backgroundColor: appGreen,
+                                ),
+                                onPressed: () => setState(() {
+                                  quantities[id] = q + 1;
+                                }),
+                                icon: const Icon(Icons.add),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 12),
+
+                      // ADD TO CART
+
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: appGreen,
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 14,
                             ),
-                          ],
+                          ),
+                          onPressed: () {
+                            if (q == 0) {
+                              setState(() {
+                                quantities[id] = 1;
+                              });
+                            } else {
+                              message(
+                                tr(
+                                  'Product already added to cart',
+                                  'پروڈکٹ پہلے ہی کارٹ میں شامل ہے',
+                                ),
+                              );
+                            }
+                          },
+                          icon: const Icon(Icons.shopping_cart),
+                          label: Text(
+                            tr('ADD TO CART', 'کارٹ میں شامل کریں'),
+                          ),
+                        ),
+                      ),
+
+                      if (q > 0) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          '${tr('Subtotal', 'کل قیمت')}: Rs. ${price * q}',
+                          style: const TextStyle(
+                            color: accentGreen,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                          ),
                         ),
                       ],
-                    ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           );
         }),
-        const SizedBox(height: 12),
+
+        if (filtered.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(25),
+            child: Center(
+              child: Text(
+                tr('No products found', 'کوئی پروڈکٹ نہیں ملی'),
+              ),
+            ),
+          ),
+
+        const SizedBox(height: 10),
+
+        // CART SUMMARY
+
         Card(
-          elevation: 3,
+          color: darkCard,
+          elevation: 4,
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(16),
             child: Column(
               children: [
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('${tr('Cart items', 'کارٹ میں اشیاء')}: $count'),
+                    Text(
+                      '${tr('Cart items', 'کارٹ میں اشیاء')}: $count',
+                      style: const TextStyle(fontSize: 15),
+                    ),
                     Text(
                       '${tr('Total', 'کل رقم')}: Rs. $total',
-                      style: const TextStyle(fontWeight: FontWeight.bold),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 17,
+                        color: accentGreen,
+                      ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 15),
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: appGreen,
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 15,
+                      ),
+                    ),
                     onPressed: sending ? null : checkout,
                     icon: const Icon(Icons.shopping_cart_checkout),
                     label: Text(
@@ -812,10 +1084,20 @@ class _HomeTabState extends State<HomeTab> {
             ),
           ),
         ),
-        const SizedBox(height: 10),
+
+        const SizedBox(height: 15),
+
         Center(
-          child: Text(tr('Quetta, Balochistan', 'کوئٹہ، بلوچستان')),
+          child: Text(
+            tr(
+              'Balochistan Customer Service - Quetta',
+              'بلوچستان کسٹمر سروس - کوئٹہ',
+            ),
+            style: const TextStyle(color: Colors.white54),
+          ),
         ),
+
+        const SizedBox(height: 15),
       ],
     );
   }
@@ -831,12 +1113,16 @@ Future<XFile?> pickPhoto(BuildContext context, bool urdu) async {
         children: [
           ListTile(
             leading: const Icon(Icons.photo_library),
-            title: Text(urdu ? 'گیلری سے تصویر لیں' : 'Choose from gallery'),
+            title: Text(
+              urdu ? 'گیلری سے تصویر لیں' : 'Choose from gallery',
+            ),
             onTap: () => Navigator.pop(ctx, ImageSource.gallery),
           ),
           ListTile(
             leading: const Icon(Icons.camera_alt),
-            title: Text(urdu ? 'تصویر بنائیں' : 'Take a picture'),
+            title: Text(
+              urdu ? 'تصویر بنائیں' : 'Take a picture',
+            ),
             onTap: () => Navigator.pop(ctx, ImageSource.camera),
           ),
         ],
@@ -885,6 +1171,7 @@ class _RepairTabState extends State<RepairTab> {
   Future<void> choosePhoto() async {
     try {
       final picked = await pickPhoto(context, widget.urdu);
+
       if (picked != null && mounted) {
         setState(() => photo = picked);
       }
@@ -898,7 +1185,9 @@ class _RepairTabState extends State<RepairTab> {
         phone.text.trim().isEmpty ||
         model.text.trim().isEmpty ||
         issue.text.trim().isEmpty) {
-      message(tr('Fill all required fields', 'تمام ضروری خانے پُر کریں'));
+      message(
+        tr('Fill all required fields', 'تمام ضروری خانے پُر کریں'),
+      );
       return;
     }
 
@@ -906,7 +1195,10 @@ class _RepairTabState extends State<RepairTab> {
 
     try {
       String? photoBase64;
-      if (photo != null) photoBase64 = await compressPhoto(photo!);
+
+      if (photo != null) {
+        photoBase64 = await compressPhoto(photo!);
+      }
 
       await db.collection('bookings').add({
         'uid': FirebaseAuth.instance.currentUser!.uid,
@@ -915,13 +1207,16 @@ class _RepairTabState extends State<RepairTab> {
         'phone': phone.text.trim(),
         'mobileModel': model.text.trim(),
         'issue': issue.text.trim(),
-        'service': delivery ? 'Home pickup/delivery' : 'Visit shop',
+        'service': delivery
+            ? 'Home pickup/delivery'
+            : 'Visit shop',
         'photoBase64': photoBase64,
         'status': 'Pending',
         'createdAt': FieldValue.serverTimestamp(),
       });
 
       if (!mounted) return;
+
       name.clear();
       phone.clear();
       model.clear();
@@ -981,6 +1276,7 @@ class _RepairTabState extends State<RepairTab> {
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           value: delivery,
+          activeColor: accentGreen,
           onChanged: (v) => setState(() => delivery = v),
           title: Text(
             tr('Home pickup and delivery', 'گھر سے پک اپ اور ڈیلیوری'),
@@ -1082,6 +1378,7 @@ class _UcTabState extends State<UcTab> {
           FilledButton(
             onPressed: () {
               final value = int.tryParse(customAmount.text.trim());
+
               if (value != null && value > 0) {
                 Navigator.pop(ctx, value);
               }
@@ -1103,6 +1400,7 @@ class _UcTabState extends State<UcTab> {
   Future<void> chooseReceipt() async {
     try {
       final picked = await pickPhoto(context, widget.urdu);
+
       if (picked != null && mounted) {
         setState(() => receipt = picked);
       }
@@ -1230,7 +1528,7 @@ class _UcTabState extends State<UcTab> {
             '${tr('Selected quantity', 'منتخب کردہ مقدار')}: $selectedAmount UC',
             style: const TextStyle(
               fontWeight: FontWeight.bold,
-              color: appGreen,
+              color: accentGreen,
             ),
           ),
         ],
@@ -1296,7 +1594,7 @@ class SupportTab extends StatelessWidget {
 
   Future<void> openWhatsApp(BuildContext context) async {
     final uri = Uri.parse(
-      'https://wa.me/$shopWhatsApp?text=${Uri.encodeComponent('Assalam-o-Alaikum, I need help.') }',
+      'https://wa.me/$shopWhatsApp?text=${Uri.encodeComponent('Assalam-o-Alaikum, I need help.')}',
     );
 
     try {
@@ -1307,7 +1605,9 @@ class SupportTab extends StatelessWidget {
 
       if (!opened && context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not open WhatsApp.')),
+          const SnackBar(
+            content: Text('Could not open WhatsApp.'),
+          ),
         );
       }
     } catch (e) {
@@ -1328,7 +1628,7 @@ class SupportTab extends StatelessWidget {
         const Icon(
           Icons.support_agent,
           size: 85,
-          color: appGreen,
+          color: accentGreen,
         ),
         const SizedBox(height: 15),
         Text(
@@ -1413,6 +1713,7 @@ class OrdersTab extends StatelessWidget {
         docs.sort((a, b) {
           final ad = a.data()['createdAt'] as Timestamp?;
           final bd = b.data()['createdAt'] as Timestamp?;
+
           return (bd?.millisecondsSinceEpoch ?? 0)
               .compareTo(ad?.millisecondsSinceEpoch ?? 0);
         });
@@ -1462,19 +1763,21 @@ class OrdersTab extends StatelessWidget {
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: CircleAvatar(
-                        backgroundColor: const Color(0xFFE0F2F1),
+                        backgroundColor: const Color(0xFF263B38),
                         child: Icon(
                           isAccessory
                               ? Icons.shopping_bag
                               : isUc
                                   ? Icons.sports_esports
                                   : Icons.build,
-                          color: appGreen,
+                          color: accentGreen,
                         ),
                       ),
                       title: Text(
                         title,
-                        style: const TextStyle(fontWeight: FontWeight.bold),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       subtitle: Text(
                         '$subtitle\n${tr('Status', 'اسٹیٹس')}: $status',
@@ -1489,7 +1792,8 @@ class OrdersTab extends StatelessWidget {
                             : Colors.orange,
                       ),
                     ),
-                    if (photoString is String && photoString.isNotEmpty) ...[
+                    if (photoString is String &&
+                        photoString.isNotEmpty) ...[
                       const Divider(),
                       Text(tr('Attached picture', 'منسلک تصویر')),
                       const SizedBox(height: 8),
@@ -1535,7 +1839,7 @@ Widget _field(
         labelText: label,
         border: const OutlineInputBorder(),
         filled: true,
-        fillColor: Colors.white,
+        fillColor: darkField,
       ),
     ),
   );
@@ -1568,7 +1872,9 @@ class _SelectedPhoto extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          const Expanded(child: Text('Picture selected')),
+          const Expanded(
+            child: Text('Picture selected'),
+          ),
           IconButton(
             onPressed: onRemove,
             icon: const Icon(
