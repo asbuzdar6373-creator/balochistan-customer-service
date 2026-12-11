@@ -494,6 +494,215 @@ class _MainPageState extends State<MainPage> {
   }
 }
 
+// ================= PRODUCT DATA =================
+
+const List<Map<String, dynamic>> productCategories = [
+  {
+    'id': 'chargers',
+    'name': 'Chargers',
+    'urdu': 'چارجرز',
+    'icon': Icons.battery_charging_full,
+    'image':
+        'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=700',
+    'products': [
+      {
+        'id': 101,
+        'name': 'Fast Charger 20W',
+        'urdu': 'فاسٹ چارجر 20 واٹ',
+        'price': 1200,
+        'image':
+            'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=700',
+      },
+      {
+        'id': 102,
+        'name': 'Fast Charger 25W',
+        'urdu': 'فاسٹ چارجر 25 واٹ',
+        'price': 1500,
+        'image':
+            'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=700',
+      },
+      {
+        'id': 103,
+        'name': 'Type-C Charger',
+        'urdu': 'ٹائپ سی چارجر',
+        'price': 1000,
+        'image':
+            'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=700',
+      },
+      {
+        'id': 104,
+        'name': 'iPhone Charger',
+        'urdu': 'آئی فون چارجر',
+        'price': 1800,
+        'image':
+            'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=700',
+      },
+    ],
+  },
+  {
+    'id': 'handsfree',
+    'name': 'Handsfree',
+    'urdu': 'ہینڈز فری',
+    'icon': Icons.headphones,
+    'image':
+        'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=700',
+    'products': [
+      {
+        'id': 201,
+        'name': 'Wired Handsfree',
+        'urdu': 'وائرڈ ہینڈز فری',
+        'price': 650,
+        'image':
+            'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=700',
+      },
+      {
+        'id': 202,
+        'name': 'Bluetooth Earbuds',
+        'urdu': 'بلوٹوتھ ایئر بڈز',
+        'price': 1800,
+        'image':
+            'https://images.unsplash.com/photo-1606220945770-b5b6c2c55bf1?w=700',
+      },
+      {
+        'id': 203,
+        'name': 'Wireless Headphones',
+        'urdu': 'وائرلیس ہیڈفون',
+        'price': 2500,
+        'image':
+            'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=700',
+      },
+    ],
+  },
+  {
+    'id': 'cables',
+    'name': 'USB Cables',
+    'urdu': 'یو ایس بی کیبلز',
+    'icon': Icons.cable,
+    'image':
+        'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=700',
+    'products': [
+      {
+        'id': 301,
+        'name': 'Type-C Cable',
+        'urdu': 'ٹائپ سی کیبل',
+        'price': 350,
+        'image':
+            'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=700',
+      },
+      {
+        'id': 302,
+        'name': 'Micro USB Cable',
+        'urdu': 'مائیکرو یو ایس بی کیبل',
+        'price': 300,
+        'image':
+            'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=700',
+      },
+      {
+        'id': 303,
+        'name': 'iPhone Lightning Cable',
+        'urdu': 'آئی فون لائٹننگ کیبل',
+        'price': 550,
+        'image':
+            'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=700',
+      },
+    ],
+  },
+  {
+    'id': 'covers',
+    'name': 'Mobile Covers',
+    'urdu': 'موبائل کورز',
+    'icon': Icons.phone_android,
+    'image':
+        'https://images.unsplash.com/photo-1601593346740-925612772716?w=700',
+    'products': [
+      {
+        'id': 401,
+        'name': 'Silicone Cover',
+        'urdu': 'سلیکون کور',
+        'price': 500,
+        'image':
+            'https://images.unsplash.com/photo-1601593346740-925612772716?w=700',
+      },
+      {
+        'id': 402,
+        'name': 'Transparent Cover',
+        'urdu': 'ٹرانسپیرنٹ کور',
+        'price': 400,
+        'image':
+            'https://images.unsplash.com/photo-1601593346740-925612772716?w=700',
+      },
+      {
+        'id': 403,
+        'name': 'Heavy Duty Cover',
+        'urdu': 'ہیوی ڈیوٹی کور',
+        'price': 700,
+        'image':
+            'https://images.unsplash.com/photo-1601593346740-925612772716?w=700',
+      },
+    ],
+  },
+  {
+    'id': 'protectors',
+    'name': 'Screen Protectors',
+    'urdu': 'اسکرین پروٹیکٹرز',
+    'icon': Icons.phonelink_lock,
+    'image':
+        'https://images.unsplash.com/photo-1512499617640-c74ae3a79d37?w=700',
+    'products': [
+      {
+        'id': 501,
+        'name': '普通 Tempered Glass',
+        'urdu': 'ٹیمپرڈ گلاس',
+        'price': 300,
+        'image':
+            'https://images.unsplash.com/photo-1512499617640-c74ae3a79d37?w=700',
+      },
+      {
+        'id': 502,
+        'name': 'Privacy Glass',
+        'urdu': 'پرائیویسی گلاس',
+        'price': 600,
+        'image':
+            'https://images.unsplash.com/photo-1512499617640-c74ae3a79d37?w=700',
+      },
+      {
+        'id': 503,
+        'name': 'Full Glue Glass',
+        'urdu': 'فل گلو گلاس',
+        'price': 450,
+        'image':
+            'https://images.unsplash.com/photo-1512499617640-c74ae3a79d37?w=700',
+      },
+    ],
+  },
+  {
+    'id': 'powerbanks',
+    'name': 'Power Banks',
+    'urdu': 'پاور بینکس',
+    'icon': Icons.battery_5_bar,
+    'image':
+        'https://images.unsplash.com/photo-1609091839311-d5365f9ff1c5?w=700',
+    'products': [
+      {
+        'id': 601,
+        'name': 'Power Bank 10000mAh',
+        'urdu': 'پاور بینک 10000 ایم اے ایچ',
+        'price': 2500,
+        'image':
+            'https://images.unsplash.com/photo-1609091839311-d5365f9ff1c5?w=700',
+      },
+      {
+        'id': 602,
+        'name': 'Power Bank 20000mAh',
+        'urdu': 'پاور بینک 20000 ایم اے ایچ',
+        'price': 4000,
+        'image':
+            'https://images.unsplash.com/photo-1609091839311-d5365f9ff1c5?w=700',
+      },
+    ],
+  },
+];
+
 // ================= HOME PAGE =================
 
 class HomeTab extends StatefulWidget {
@@ -512,64 +721,22 @@ class _HomeTabState extends State<HomeTab> {
 
   String tr(String en, String ur) => widget.urdu ? ur : en;
 
-  final products = const [
-    {
-      'id': 1,
-      'name': 'Fast Charger',
-      'urdu': 'فاسٹ چارجر',
-      'price': 1200,
-      'image':
-          'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=700'
-    },
-    {
-      'id': 2,
-      'name': 'Handsfree',
-      'urdu': 'ہینڈز فری',
-      'price': 650,
-      'image':
-          'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=700'
-    },
-    {
-      'id': 3,
-      'name': 'USB Cable',
-      'urdu': 'یو ایس بی کیبل',
-      'price': 350,
-      'image':
-          'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=700'
-    },
-    {
-      'id': 4,
-      'name': 'Mobile Cover',
-      'urdu': 'موبائل کور',
-      'price': 500,
-      'image':
-          'https://images.unsplash.com/photo-1601593346740-925612772716?w=700'
-    },
-    {
-      'id': 5,
-      'name': 'Screen Protector',
-      'urdu': 'اسکرین پروٹیکٹر',
-      'price': 300,
-      'image':
-          'https://images.unsplash.com/photo-1512499617640-c74ae3a79d37?w=700'
-    },
-    {
-      'id': 6,
-      'name': 'Power Bank',
-      'urdu': 'پاور بینک',
-      'price': 2500,
-      'image':
-          'https://images.unsplash.com/photo-1609091839311-d5365f9ff1c5?w=700'
-    },
-  ];
+  List<Map<String, dynamic>> get allProducts {
+    return productCategories
+        .expand((category) =>
+            (category['products'] as List).cast<Map<String, dynamic>>())
+        .toList();
+  }
 
-  int get total => products.fold(
-        0,
-        (sum, p) =>
-            sum + ((p['price'] as int) * (quantities[p['id']] ?? 0)),
-      );
+  int get total {
+    return allProducts.fold(0, (sum, p) {
+      return sum +
+          ((p['price'] as int) * (quantities[p['id']] ?? 0));
+    });
+  }
 
-  int get count => quantities.values.fold(0, (a, b) => a + b);
+  int get count =>
+      quantities.values.fold(0, (a, b) => a + b);
 
   void message(String value) {
     if (!mounted) return;
@@ -578,8 +745,36 @@ class _HomeTabState extends State<HomeTab> {
     );
   }
 
+  void updateQuantity(int id, int value) {
+    setState(() {
+      if (value <= 0) {
+        quantities.remove(id);
+      } else {
+        quantities[id] = value;
+      }
+    });
+  }
+
+  Future<void> openCategory(
+    Map<String, dynamic> category,
+  ) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ProductCategoryPage(
+          category: category,
+          urdu: widget.urdu,
+          quantities: quantities,
+          onQuantityChanged: updateQuantity,
+        ),
+      ),
+    );
+
+    if (mounted) setState(() {});
+  }
+
   Future<void> checkout() async {
-    final selected = products
+    final selected = allProducts
         .where((p) => (quantities[p['id']] ?? 0) > 0)
         .toList();
 
@@ -611,7 +806,14 @@ class _HomeTabState extends State<HomeTab> {
                 tr('Delivery address', 'ڈیلیوری کا پتہ'),
                 lines: 2,
               ),
-              Text('Total: Rs. $total'),
+              const SizedBox(height: 8),
+              Text(
+                '${tr('Total', 'کل رقم')}: Rs. $total',
+                style: const TextStyle(
+                  color: accentGreen,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             ],
           ),
         ),
@@ -657,13 +859,14 @@ class _HomeTabState extends State<HomeTab> {
         'phone': phone.text.trim(),
         'address': address.text.trim(),
         'items': selected.map((p) {
+          final q = quantities[p['id']] ?? 0;
+
           return {
             'productId': p['id'],
             'productName': p['name'],
-            'quantity': quantities[p['id']],
+            'quantity': q,
             'unitPrice': p['price'],
-            'subtotal':
-                (p['price'] as int) * (quantities[p['id']] ?? 0),
+            'subtotal': (p['price'] as int) * q,
           };
         }).toList(),
         'total': total,
@@ -674,7 +877,11 @@ class _HomeTabState extends State<HomeTab> {
       if (!mounted) return;
 
       setState(() => quantities.clear());
-      message(tr('Order submitted successfully', 'آرڈر جمع ہوگیا'));
+
+      message(tr(
+        'Order submitted successfully',
+        'آرڈر جمع ہوگیا',
+      ));
     } catch (e) {
       message('Error: $e');
     } finally {
@@ -693,9 +900,16 @@ class _HomeTabState extends State<HomeTab> {
 
   @override
   Widget build(BuildContext context) {
-    final filtered = products.where((p) {
-      return ('${p['name']} ${p['urdu']}')
-          .toLowerCase()
+    final filtered = productCategories.where((category) {
+      final categoryText =
+          '${category['name']} ${category['urdu']}'.toLowerCase();
+
+      final productText =
+          (category['products'] as List).map((p) {
+        return '${p['name']} ${p['urdu']}';
+      }).join(' ').toLowerCase();
+
+      return ('$categoryText $productText')
           .contains(search.text.toLowerCase());
     }).toList();
 
@@ -767,20 +981,20 @@ class _HomeTabState extends State<HomeTab> {
 
         const SizedBox(height: 22),
 
-        // PRODUCT HEADING
+        // CATEGORY HEADING
 
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              tr('Our Products', 'ہماری مصنوعات'),
+              tr('Shop by Category', 'کیٹیگری کے مطابق خریدیں'),
               style: const TextStyle(
-                fontSize: 21,
+                fontSize: 20,
                 fontWeight: FontWeight.bold,
               ),
             ),
             Text(
-              '${filtered.length} ${tr('Products', 'پروڈکٹس')}',
+              '${filtered.length} ${tr('Categories', 'کیٹیگریز')}',
               style: const TextStyle(
                 color: accentGreen,
                 fontWeight: FontWeight.bold,
@@ -797,8 +1011,14 @@ class _HomeTabState extends State<HomeTab> {
           controller: search,
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
-            prefixIcon: const Icon(Icons.search, color: accentGreen),
-            hintText: tr('Search accessories...', 'لوازمات تلاش کریں...'),
+            prefixIcon: const Icon(
+              Icons.search,
+              color: accentGreen,
+            ),
+            hintText: tr(
+              'Search products or categories...',
+              'پروڈکٹ یا کیٹیگری تلاش کریں...',
+            ),
             filled: true,
             fillColor: darkField,
             border: OutlineInputBorder(
@@ -810,258 +1030,194 @@ class _HomeTabState extends State<HomeTab> {
 
         const SizedBox(height: 16),
 
-        // PREMIUM PRODUCT CARDS
+        // CATEGORY GRID
 
-        ...filtered.map((p) {
-          final id = p['id'] as int;
-          final q = quantities[id] ?? 0;
-          final price = p['price'] as int;
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: filtered.length,
+          gridDelegate:
+              const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            childAspectRatio: 0.82,
+          ),
+          itemBuilder: (context, index) {
+            final category = filtered[index];
+            final items = category['products'] as List;
 
-          return Card(
-            color: darkCard,
-            margin: const EdgeInsets.only(bottom: 18),
-            elevation: 4,
-            shape: RoundedRectangleBorder(
+            final categoryQuantity = items.fold<int>(
+              0,
+              (sum, p) =>
+                  sum + (quantities[p['id']] ?? 0) as int,
+            );
+
+            return InkWell(
               borderRadius: BorderRadius.circular(18),
-              side: BorderSide(
-                color: Colors.white.withOpacity(0.08),
-              ),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // PRODUCT IMAGE
-
-                Stack(
-                  children: [
-                    Image.network(
-                      p['image'] as String,
-                      width: double.infinity,
-                      height: 210,
-                      fit: BoxFit.cover,
-                      loadingBuilder: (context, child, progress) {
-                        if (progress == null) return child;
-
-                        return Container(
-                          height: 210,
-                          color: darkField,
-                          child: const Center(
-                            child: CircularProgressIndicator(
-                              color: accentGreen,
-                            ),
-                          ),
-                        );
-                      },
-                      errorBuilder: (_, __, ___) => Container(
-                        height: 210,
-                        width: double.infinity,
-                        color: darkField,
-                        child: const Center(
-                          child: Icon(
-                            Icons.phone_android,
-                            size: 65,
-                            color: Colors.white54,
-                          ),
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      top: 12,
-                      right: 12,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 7,
-                        ),
-                        decoration: BoxDecoration(
-                          color: appGreen,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          tr('Available', 'دستیاب'),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+              onTap: () => openCategory(category),
+              child: Card(
+                clipBehavior: Clip.antiAlias,
+                elevation: 4,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                  side: BorderSide(
+                    color: Colors.white.withOpacity(0.08),
+                  ),
                 ),
-
-                // PRODUCT DETAILS
-
-                Padding(
-                  padding: const EdgeInsets.all(15),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        tr(
-                          p['name'] as String,
-                          p['urdu'] as String,
-                        ),
-                        style: const TextStyle(
-                          fontSize: 19,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
-
-                      const SizedBox(height: 7),
-
-                      Text(
-                        'Rs. $price',
-                        style: const TextStyle(
-                          fontSize: 21,
-                          color: accentGreen,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-
-                      const Divider(height: 25),
-
-                      // QUANTITY
-
-                      Row(
-                        mainAxisAlignment:
-                            MainAxisAlignment.spaceBetween,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Stack(
+                        fit: StackFit.expand,
                         children: [
-                          Text(
-                            tr('Quantity', 'تعداد'),
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
+                          Image.network(
+                            category['image'] as String,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) =>
+                                Container(
+                              color: darkField,
+                              child: Icon(
+                                category['icon'] as IconData,
+                                size: 55,
+                                color: accentGreen,
+                              ),
                             ),
                           ),
-                          Row(
-                            children: [
-                              IconButton.filledTonal(
-                                onPressed: q > 0
-                                    ? () => setState(() {
-                                          quantities[id] = q - 1;
-                                        })
-                                    : null,
-                                icon: const Icon(Icons.remove),
+                          Positioned(
+                            top: 9,
+                            right: 9,
+                            child: Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: const BoxDecoration(
+                                color: appGreen,
+                                shape: BoxShape.circle,
                               ),
-                              SizedBox(
-                                width: 38,
+                              child: Icon(
+                                category['icon'] as IconData,
+                                color: Colors.white,
+                                size: 19,
+                              ),
+                            ),
+                          ),
+                          if (categoryQuantity > 0)
+                            Positioned(
+                              top: 9,
+                              left: 9,
+                              child: CircleAvatar(
+                                radius: 14,
+                                backgroundColor: accentGreen,
                                 child: Text(
-                                  '$q',
-                                  textAlign: TextAlign.center,
+                                  '$categoryQuantity',
                                   style: const TextStyle(
-                                    fontSize: 18,
+                                    color: Colors.black,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
                               ),
-                              IconButton.filled(
-                                style: IconButton.styleFrom(
-                                  backgroundColor: appGreen,
+                            ),
+                        ],
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(11),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            tr(
+                              category['name'] as String,
+                              category['urdu'] as String,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          Row(
+                            mainAxisAlignment:
+                                MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                '${items.length} ${tr('Items', 'آئٹمز')}',
+                                style: const TextStyle(
+                                  color: Colors.white60,
+                                  fontSize: 12,
                                 ),
-                                onPressed: () => setState(() {
-                                  quantities[id] = q + 1;
-                                }),
-                                icon: const Icon(Icons.add),
+                              ),
+                              const Icon(
+                                Icons.arrow_forward_ios,
+                                size: 15,
+                                color: accentGreen,
                               ),
                             ],
                           ),
                         ],
                       ),
-
-                      const SizedBox(height: 12),
-
-                      // ADD TO CART
-
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton.icon(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: appGreen,
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 14,
-                            ),
-                          ),
-                          onPressed: () {
-                            if (q == 0) {
-                              setState(() {
-                                quantities[id] = 1;
-                              });
-                            } else {
-                              message(
-                                tr(
-                                  'Product already added to cart',
-                                  'پروڈکٹ پہلے ہی کارٹ میں شامل ہے',
-                                ),
-                              );
-                            }
-                          },
-                          icon: const Icon(Icons.shopping_cart),
-                          label: Text(
-                            tr('ADD TO CART', 'کارٹ میں شامل کریں'),
-                          ),
-                        ),
-                      ),
-
-                      if (q > 0) ...[
-                        const SizedBox(height: 10),
-                        Text(
-                          '${tr('Subtotal', 'کل قیمت')}: Rs. ${price * q}',
-                          style: const TextStyle(
-                            color: accentGreen,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 15,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          );
-        }),
+              ),
+            );
+          },
+        ),
 
         if (filtered.isEmpty)
           Padding(
             padding: const EdgeInsets.all(25),
             child: Center(
               child: Text(
-                tr('No products found', 'کوئی پروڈکٹ نہیں ملی'),
+                tr('No categories found', 'کوئی کیٹیگری نہیں ملی'),
               ),
             ),
           ),
 
-        const SizedBox(height: 10),
+        const SizedBox(height: 18),
 
         // CART SUMMARY
 
         Card(
           color: darkCard,
           elevation: 4,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
               children: [
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  mainAxisAlignment:
+                      MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      '${tr('Cart items', 'کارٹ میں اشیاء')}: $count',
-                      style: const TextStyle(fontSize: 15),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.shopping_cart,
+                          color: accentGreen,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          '${tr('Cart items', 'کارٹ میں اشیاء')}: $count',
+                          style: const TextStyle(fontSize: 15),
+                        ),
+                      ],
                     ),
                     Text(
-                      '${tr('Total', 'کل رقم')}: Rs. $total',
+                      'Rs. $total',
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
-                        fontSize: 17,
+                        fontSize: 18,
                         color: accentGreen,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 15),
+                const SizedBox(height: 14),
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton.icon(
@@ -1072,7 +1228,9 @@ class _HomeTabState extends State<HomeTab> {
                       ),
                     ),
                     onPressed: sending ? null : checkout,
-                    icon: const Icon(Icons.shopping_cart_checkout),
+                    icon: const Icon(
+                      Icons.shopping_cart_checkout,
+                    ),
                     label: Text(
                       sending
                           ? tr('Sending...', 'بھیجا جا رہا ہے...')
@@ -1096,9 +1254,250 @@ class _HomeTabState extends State<HomeTab> {
             style: const TextStyle(color: Colors.white54),
           ),
         ),
-
         const SizedBox(height: 15),
       ],
+    );
+  }
+}
+
+// ================= CATEGORY PRODUCTS PAGE =================
+
+class ProductCategoryPage extends StatefulWidget {
+  final Map<String, dynamic> category;
+  final bool urdu;
+  final Map<int, int> quantities;
+  final Function(int, int) onQuantityChanged;
+
+  const ProductCategoryPage({
+    super.key,
+    required this.category,
+    required this.urdu,
+    required this.quantities,
+    required this.onQuantityChanged,
+  });
+
+  @override
+  State<ProductCategoryPage> createState() =>
+      _ProductCategoryPageState();
+}
+
+class _ProductCategoryPageState
+    extends State<ProductCategoryPage> {
+  String tr(String en, String ur) => widget.urdu ? ur : en;
+
+  void changeQuantity(int id, int value) {
+    widget.onQuantityChanged(id, value);
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final products =
+        (widget.category['products'] as List)
+            .cast<Map<String, dynamic>>();
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          tr(
+            widget.category['name'] as String,
+            widget.category['urdu'] as String,
+          ),
+        ),
+      ),
+      body: GridView.builder(
+        padding: const EdgeInsets.all(12),
+        itemCount: products.length,
+        gridDelegate:
+            const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          crossAxisSpacing: 12,
+          mainAxisSpacing: 12,
+          childAspectRatio: 0.61,
+        ),
+        itemBuilder: (context, index) {
+          final p = products[index];
+          final id = p['id'] as int;
+          final price = p['price'] as int;
+          final q = widget.quantities[id] ?? 0;
+
+          return Card(
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(
+                color: Colors.white.withOpacity(0.08),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  flex: 5,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Image.network(
+                        p['image'] as String,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) =>
+                            Container(
+                          color: darkField,
+                          child: const Icon(
+                            Icons.phone_android,
+                            size: 55,
+                            color: accentGreen,
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        top: 8,
+                        right: 8,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: appGreen,
+                            borderRadius:
+                                BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            tr('Available', 'دستیاب'),
+                            style: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  flex: 5,
+                  child: Padding(
+                    padding: const EdgeInsets.all(9),
+                    child: Column(
+                      crossAxisAlignment:
+                          CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          tr(
+                            p['name'] as String,
+                            p['urdu'] as String,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          'Rs. $price',
+                          style: const TextStyle(
+                            color: accentGreen,
+                            fontSize: 17,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const Spacer(),
+                        Row(
+                          mainAxisAlignment:
+                              MainAxisAlignment.center,
+                          children: [
+                            IconButton.filledTonal(
+                              visualDensity:
+                                  VisualDensity.compact,
+                              onPressed: q > 0
+                                  ? () => changeQuantity(id, q - 1)
+                                  : null,
+                              icon: const Icon(
+                                Icons.remove,
+                                size: 18,
+                              ),
+                            ),
+                            SizedBox(
+                              width: 27,
+                              child: Text(
+                                '$q',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16,
+                                ),
+                              ),
+                            ),
+                            IconButton.filled(
+                              visualDensity:
+                                  VisualDensity.compact,
+                              style: IconButton.styleFrom(
+                                backgroundColor: appGreen,
+                              ),
+                              onPressed: () =>
+                                  changeQuantity(id, q + 1),
+                              icon: const Icon(
+                                Icons.add,
+                                size: 18,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 36,
+                          child: FilledButton(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: appGreen,
+                              padding: EdgeInsets.zero,
+                            ),
+                            onPressed: () {
+                              if (q == 0) {
+                                changeQuantity(id, 1);
+                              } else {
+                                ScaffoldMessenger.of(context)
+                                    .showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      tr(
+                                        'Already in cart',
+                                        'پہلے ہی کارٹ میں شامل ہے',
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }
+                            },
+                            child: Text(
+                              tr('ADD TO CART', 'کارٹ میں شامل کریں'),
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                          ),
+                        ),
+                        if (q > 0) ...[
+                          const SizedBox(height: 5),
+                          Text(
+                            'Rs. ${price * q}',
+                            style: const TextStyle(
+                              color: accentGreen,
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 }
