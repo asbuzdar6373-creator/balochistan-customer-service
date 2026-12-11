@@ -1,25 +1,27 @@
 
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_database/firebase_database.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
   try {
     await Firebase.initializeApp();
   } catch (e) {
     debugPrint('Firebase Error: $e');
   }
-
   runApp(const BalochistanApp());
 }
 
 const Color bgColor = Color(0xFF0B1120);
 const Color cardColor = Color(0xFF172337);
 const Color primaryColor = Color(0xFF16C7A0);
-const Color textColor = Colors.white;
 const Color mutedColor = Color(0xFF9BAAC0);
 
 class Product {
@@ -40,6 +42,10 @@ final List<String> categories = [
   'Power Banks',
   'Bluetooth Speakers',
   'Other Accessories',
+  'Computer Accessories',
+  'Electric',
+  'MP3',
+  'Modem / Router',
 ];
 
 final List<Product> products = [
@@ -59,6 +65,19 @@ final List<Product> products = [
   Product('Power Bank 10000mAh', 'Power Banks', 3500, '🔋'),
   Product('Power Bank 20000mAh', 'Power Banks', 5500, '🔋'),
   Product('Bluetooth Speaker', 'Bluetooth Speakers', 2200, '🔊'),
+  Product('Computer Mouse', 'Computer Accessories', 900, '🖱️'),
+  Product('Computer Keyboard', 'Computer Accessories', 1800, '⌨️'),
+  Product('USB Flash Drive', 'Computer Accessories', 1200, '💾'),
+  Product('LED Bulb', 'Electric', 350, '💡'),
+  Product('Extension Board', 'Electric', 1000, '🔌'),
+  Product('Electric Adapter', 'Electric', 500, '⚡'),
+  Product('MP3 Player', 'MP3', 1800, '🎵'),
+  Product('MP3 Memory Card', 'MP3', 700, '💾'),
+  Product('MP3 Cable', 'MP3', 300, '🔌'),
+  Product('WiFi Modem', 'Modem / Router', 3500, '📡'),
+  Product('WiFi Router', 'Modem / Router', 4500, '📶'),
+  Product('Router Adapter', 'Modem / Router', 800, '🔌'),
+  Product('Other Accessory', 'Other Accessories', 500, '📦'),
 ];
 
 class BalochistanApp extends StatelessWidget {
@@ -108,7 +127,6 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   int selectedTab = 0;
-
   final Map<Product, int> cart = {};
 
   int get cartCount =>
@@ -140,7 +158,11 @@ class _MainScreenState extends State<MainScreen> {
     });
   }
 
-  Future<void> placeOrder(String name, String phone, String address) async {
+  Future<void> placeOrder(
+    String name,
+    String phone,
+    String address,
+  ) async {
     final orderItems = cart.entries.map((entry) {
       return {
         'product': entry.key.name,
@@ -150,13 +172,15 @@ class _MainScreenState extends State<MainScreen> {
       };
     }).toList();
 
+    final total = cartTotal;
+
     try {
       await FirebaseFirestore.instance.collection('orders').add({
         'customerName': name,
         'phone': phone,
         'address': address,
         'items': orderItems,
-        'total': cartTotal,
+        'total': total,
         'status': 'Pending',
         'createdAt': FieldValue.serverTimestamp(),
       });
@@ -194,19 +218,9 @@ class _MainScreenState extends State<MainScreen> {
                 onDecrease: decreaseProduct,
               ),
             ),
-          );
-        },
-        onRepairTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const RepairPage()),
-          );
-        },
-        onUcTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const UCPage()),
-          );
+          ).then((_) {
+            if (mounted) setState(() {});
+          });
         },
       ),
       CartPage(
@@ -218,14 +232,14 @@ class _MainScreenState extends State<MainScreen> {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => CheckoutPage(
-                onSubmit: placeOrder,
-              ),
+              builder: (_) => CheckoutPage(onSubmit: placeOrder),
             ),
           );
         },
       ),
       const OrdersPage(),
+      const RepairPage(),
+      const UCPage(),
       const SupportPage(),
     ];
 
@@ -236,7 +250,7 @@ class _MainScreenState extends State<MainScreen> {
       ),
       bottomNavigationBar: NavigationBar(
         backgroundColor: cardColor,
-        indicatorColor: primaryColor.withValues(alpha: 0.2),
+        indicatorColor: primaryColor.withOpacity(0.2),
         selectedIndex: selectedTab,
         onDestinationSelected: (index) {
           setState(() => selectedTab = index);
@@ -260,6 +274,14 @@ class _MainScreenState extends State<MainScreen> {
             label: 'Orders',
           ),
           const NavigationDestination(
+            icon: Icon(Icons.build_circle_outlined),
+            label: 'Repair',
+          ),
+          const NavigationDestination(
+            icon: Icon(Icons.sports_esports_outlined),
+            label: 'PUBG UC',
+          ),
+          const NavigationDestination(
             icon: Icon(Icons.support_agent),
             label: 'Support',
           ),
@@ -273,14 +295,10 @@ class _MainScreenState extends State<MainScreen> {
 
 class HomePage extends StatelessWidget {
   final Function(String) onCategoryTap;
-  final VoidCallback onRepairTap;
-  final VoidCallback onUcTap;
 
   const HomePage({
     super.key,
     required this.onCategoryTap,
-    required this.onRepairTap,
-    required this.onUcTap,
   });
 
   @override
@@ -296,8 +314,11 @@ class HomePage extends StatelessWidget {
                 children: [
                   const Row(
                     children: [
-                      Icon(Icons.phone_android,
-                          color: primaryColor, size: 34),
+                      Icon(
+                        Icons.phone_android,
+                        color: primaryColor,
+                        size: 34,
+                      ),
                       SizedBox(width: 10),
                       Expanded(
                         child: Column(
@@ -327,7 +348,10 @@ class HomePage extends StatelessWidget {
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
-                        colors: [Color(0xFF087F70), Color(0xFF172337)],
+                        colors: [
+                          Color(0xFF087F70),
+                          Color(0xFF172337),
+                        ],
                       ),
                       borderRadius: BorderRadius.circular(18),
                     ),
@@ -353,7 +377,7 @@ class HomePage extends StatelessWidget {
                   ),
                   const SizedBox(height: 25),
                   const Text(
-                    'categories',
+                    'Koch',
                     style: TextStyle(
                       fontSize: 21,
                       fontWeight: FontWeight.bold,
@@ -361,18 +385,19 @@ class HomePage extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   SizedBox(
-                    height: 42,
+                    height: 45,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       itemCount: categories.length,
                       separatorBuilder: (_, __) =>
-                          const SizedBox(width: 18),
+                          const SizedBox(width: 20),
                       itemBuilder: (context, index) {
+                        final category = categories[index];
                         return GestureDetector(
-                          onTap: () => onCategoryTap(categories[index]),
+                          onTap: () => onCategoryTap(category),
                           child: Center(
                             child: Text(
-                              categories[index],
+                              category,
                               style: const TextStyle(
                                 color: primaryColor,
                                 fontWeight: FontWeight.w600,
@@ -385,157 +410,22 @@ class HomePage extends StatelessWidget {
                   ),
                   const SizedBox(height: 22),
                   const Text(
-                    'Our Services',
-                    style: TextStyle(
-                      fontSize: 21,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ServiceCard(
-                          icon: Icons.build_circle_outlined,
-                          title: 'Mobile Repair',
-                          onTap: onRepairTap,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: ServiceCard(
-                          icon: Icons.miscellaneous_services,
-                          title: 'UC Service',
-                          onTap: onUcTap,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 25),
-                  const Text(
                     'Shop Accessories',
                     style: TextStyle(
                       fontSize: 21,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Choose a category above to view products.',
+                    style: TextStyle(color: mutedColor),
+                  ),
                 ],
               ),
             ),
           ),
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            sliver: SliverGrid(
-              delegate: SliverChildBuilderDelegate(
-                (context, index) {
-                  final category = categories[index];
-                  return InkWell(
-                    borderRadius: BorderRadius.circular(15),
-                    onTap: () => onCategoryTap(category),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: cardColor,
-                        borderRadius: BorderRadius.circular(15),
-                        border: Border.all(
-                          color: Colors.white10,
-                        ),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            categoryIcon(category),
-                            size: 36,
-                            color: primaryColor,
-                          ),
-                          const SizedBox(height: 10),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 5),
-                            child: Text(
-                              category,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-                childCount: categories.length,
-              ),
-              gridDelegate:
-                  const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: 1.25,
-              ),
-            ),
-          ),
-          const SliverToBoxAdapter(
-            child: SizedBox(height: 25),
-          ),
         ],
-      ),
-    );
-  }
-}
-
-IconData categoryIcon(String category) {
-  switch (category) {
-    case 'Chargers':
-      return Icons.electrical_services;
-    case 'Handsfree':
-      return Icons.headphones;
-    case 'USB Cables':
-      return Icons.cable;
-    case 'Mobile Covers':
-      return Icons.phone_android;
-    case 'Screen Protectors':
-      return Icons.security;
-    case 'Power Banks':
-      return Icons.battery_charging_full;
-    case 'Bluetooth Speakers':
-      return Icons.speaker;
-    default:
-      return Icons.devices_other;
-  }
-}
-
-class ServiceCard extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final VoidCallback onTap;
-
-  const ServiceCard({
-    super.key,
-    required this.icon,
-    required this.title,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(15),
-      child: Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: cardColor,
-          borderRadius: BorderRadius.circular(15),
-        ),
-        child: Column(
-          children: [
-            Icon(icon, color: primaryColor, size: 35),
-            const SizedBox(height: 10),
-            Text(title, textAlign: TextAlign.center),
-          ],
-        ),
       ),
     );
   }
@@ -559,8 +449,7 @@ class CategoryPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final items =
-        products.where((p) => p.category == category).toList();
+    final items = products.where((p) => p.category == category).toList();
 
     return Scaffold(
       appBar: AppBar(title: Text(category)),
@@ -739,7 +628,7 @@ class CartPage extends StatelessWidget {
 // CHECKOUT
 
 class CheckoutPage extends StatefulWidget {
-  final Function(String, String, String) onSubmit;
+  final Future<void> Function(String, String, String) onSubmit;
 
   const CheckoutPage({super.key, required this.onSubmit});
 
@@ -751,6 +640,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
   final name = TextEditingController();
   final phone = TextEditingController();
   final address = TextEditingController();
+  bool submitting = false;
 
   @override
   void dispose() {
@@ -760,6 +650,29 @@ class _CheckoutPageState extends State<CheckoutPage> {
     super.dispose();
   }
 
+  Future<void> submitOrder() async {
+    if (name.text.trim().isEmpty ||
+        phone.text.trim().isEmpty ||
+        address.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please complete all fields')),
+      );
+      return;
+    }
+
+    setState(() => submitting = true);
+    await widget.onSubmit(
+      name.text.trim(),
+      phone.text.trim(),
+      address.text.trim(),
+    );
+
+    if (mounted) setState(() => submitting = false);
+    if (mounted && Navigator.canPop(context)) {
+      Navigator.pop(context);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -767,8 +680,10 @@ class _CheckoutPageState extends State<CheckoutPage> {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          const Text('Customer Information',
-              style: TextStyle(fontSize: 20)),
+          const Text(
+            'Customer Information',
+            style: TextStyle(fontSize: 20),
+          ),
           const SizedBox(height: 20),
           TextField(
             controller: name,
@@ -784,31 +699,18 @@ class _CheckoutPageState extends State<CheckoutPage> {
           TextField(
             controller: address,
             maxLines: 3,
-            decoration: const InputDecoration(labelText: 'Delivery Address'),
+            decoration: const InputDecoration(
+              labelText: 'Delivery Address',
+            ),
           ),
           const SizedBox(height: 25),
           ElevatedButton(
-            onPressed: () {
-              if (name.text.trim().isEmpty ||
-                  phone.text.trim().isEmpty ||
-                  address.text.trim().isEmpty) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Please complete all fields'),
-                  ),
-                );
-                return;
-              }
-              widget.onSubmit(
-                name.text.trim(),
-                phone.text.trim(),
-                address.text.trim(),
-              );
-              Navigator.pop(context);
-            },
-            child: const Padding(
-              padding: EdgeInsets.all(14),
-              child: Text('Place Order'),
+            onPressed: submitting ? null : submitOrder,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: submitting
+                  ? const CircularProgressIndicator()
+                  : const Text('Place Order'),
             ),
           ),
         ],
@@ -831,18 +733,31 @@ class _RepairPageState extends State<RepairPage> {
   final phone = TextEditingController();
   final model = TextEditingController();
   final issue = TextEditingController();
+
   String serviceType = 'At Shop';
+  bool submitting = false;
+
+  @override
+  void dispose() {
+    name.dispose();
+    phone.dispose();
+    model.dispose();
+    issue.dispose();
+    super.dispose();
+  }
 
   Future<void> submitRepair() async {
-    if (name.text.isEmpty ||
-        phone.text.isEmpty ||
-        model.text.isEmpty ||
-        issue.text.isEmpty) {
+    if (name.text.trim().isEmpty ||
+        phone.text.trim().isEmpty ||
+        model.text.trim().isEmpty ||
+        issue.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please fill all fields')),
       );
       return;
     }
+
+    setState(() => submitting = true);
 
     try {
       await FirebaseFirestore.instance.collection('repair_bookings').add({
@@ -857,15 +772,21 @@ class _RepairPageState extends State<RepairPage> {
 
       if (!mounted) return;
 
+      name.clear();
+      phone.clear();
+      model.clear();
+      issue.clear();
+
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Repair booking submitted!')),
       );
-      Navigator.pop(context);
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Booking failed: $e')),
       );
+    } finally {
+      if (mounted) setState(() => submitting = false);
     }
   }
 
@@ -905,20 +826,27 @@ class _RepairPageState extends State<RepairPage> {
             value: serviceType,
             isExpanded: true,
             items: const [
-              DropdownMenuItem(value: 'At Shop', child: Text('At Shop')),
+              DropdownMenuItem(
+                value: 'At Shop',
+                child: Text('At Shop'),
+              ),
               DropdownMenuItem(
                 value: 'Home Delivery',
                 child: Text('Home Delivery'),
               ),
             ],
             onChanged: (value) {
-              if (value != null) setState(() => serviceType = value);
+              if (value != null) {
+                setState(() => serviceType = value);
+              }
             },
           ),
           const SizedBox(height: 20),
           ElevatedButton(
-            onPressed: submitRepair,
-            child: const Text('Submit Repair Booking'),
+            onPressed: submitting ? null : submitRepair,
+            child: submitting
+                ? const CircularProgressIndicator()
+                : const Text('Submit Repair Booking'),
           ),
         ],
       ),
@@ -926,7 +854,7 @@ class _RepairPageState extends State<RepairPage> {
   }
 }
 
-// UC SERVICE
+// PUBG UC SERVICE
 
 class UCPage extends StatefulWidget {
   const UCPage({super.key});
@@ -936,70 +864,275 @@ class UCPage extends StatefulWidget {
 }
 
 class _UCPageState extends State<UCPage> {
-  final name = TextEditingController();
+  final playerId = TextEditingController();
+  final playerName = TextEditingController();
   final phone = TextEditingController();
-  final details = TextEditingController();
 
-  Future<void> submit() async {
-    if (name.text.isEmpty ||
-        phone.text.isEmpty ||
-        details.text.isEmpty) {
+  final ImagePicker picker = ImagePicker();
+
+  String selectedPackage = '60 UC';
+  File? selectedImage;
+  bool submitting = false;
+
+  final List<String> packages = [
+    '60 UC',
+    '325 UC',
+    '660 UC',
+    '1800 UC',
+    '3850 UC',
+    '8100 UC',
+  ];
+
+  @override
+  void dispose() {
+    playerId.dispose();
+    playerName.dispose();
+    phone.dispose();
+    super.dispose();
+  }
+
+  Future<void> pickImage(ImageSource source) async {
+    try {
+      final XFile? image = await picker.pickImage(
+        source: source,
+        imageQuality: 75,
+      );
+
+      if (image != null && mounted) {
+        setState(() => selectedImage = File(image.path));
+      }
+    } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please fill all fields')),
+        SnackBar(content: Text('Image selection failed: $e')),
+      );
+    }
+  }
+
+  void showImageOptions() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: cardColor,
+      builder: (context) {
+        return SafeArea(
+          child: Wrap(
+            children: [
+              ListTile(
+                leading: const Icon(
+                  Icons.camera_alt,
+                  color: primaryColor,
+                ),
+                title: const Text('Camera'),
+                onTap: () {
+                  Navigator.pop(context);
+                  pickImage(ImageSource.camera);
+                },
+              ),
+              ListTile(
+                leading: const Icon(
+                  Icons.photo_library,
+                  color: primaryColor,
+                ),
+                title: const Text('Gallery'),
+                onTap: () {
+                  Navigator.pop(context);
+                  pickImage(ImageSource.gallery);
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> submitUCOrder() async {
+    if (playerId.text.trim().isEmpty ||
+        playerName.text.trim().isEmpty ||
+        phone.text.trim().isEmpty ||
+        selectedImage == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please complete all fields and attach a picture'),
+        ),
       );
       return;
     }
 
+    setState(() => submitting = true);
+
     try {
-      await FirebaseFirestore.instance.collection('uc_requests').add({
-        'name': name.text.trim(),
+      final orderRef = FirebaseDatabase.instance
+          .ref()
+          .child('pubg_uc_orders')
+          .push();
+
+      String imageUrl = '';
+
+      final imageRef = FirebaseStorage.instance
+          .ref()
+          .child('pubg_uc_images')
+          .child('${orderRef.key}.jpg');
+
+      await imageRef.putFile(selectedImage!);
+      imageUrl = await imageRef.getDownloadURL();
+
+      await orderRef.set({
+        'playerId': playerId.text.trim(),
+        'playerName': playerName.text.trim(),
         'phone': phone.text.trim(),
-        'details': details.text.trim(),
+        'package': selectedPackage,
+        'imageUrl': imageUrl,
         'status': 'Pending',
-        'createdAt': FieldValue.serverTimestamp(),
+        'createdAt': ServerValue.timestamp,
       });
 
       if (!mounted) return;
+
+      playerId.clear();
+      playerName.clear();
+      phone.clear();
+
+      setState(() {
+        selectedImage = null;
+        selectedPackage = '60 UC';
+      });
+
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Request submitted successfully')),
+        const SnackBar(
+          content: Text('PUBG UC order submitted successfully!'),
+        ),
       );
-      Navigator.pop(context);
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Request failed: $e')),
+        SnackBar(content: Text('UC order failed: $e')),
       );
+    } finally {
+      if (mounted) setState(() => submitting = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('UC Service')),
+      appBar: AppBar(title: const Text('PUBG UC Order')),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
+          const Icon(
+            Icons.sports_esports,
+            color: primaryColor,
+            size: 65,
+          ),
+          const SizedBox(height: 15),
+          const Text(
+            'PUBG UC Top Up',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 23,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 20),
           TextField(
-            controller: name,
-            decoration: const InputDecoration(labelText: 'Name'),
+            controller: playerId,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              labelText: 'PUBG Player ID',
+              prefixIcon: Icon(Icons.numbers),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: playerName,
+            decoration: const InputDecoration(
+              labelText: 'Player Name',
+              prefixIcon: Icon(Icons.person),
+            ),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: phone,
-            decoration: const InputDecoration(labelText: 'Phone Number'),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: details,
-            maxLines: 4,
+            keyboardType: TextInputType.phone,
             decoration: const InputDecoration(
-              labelText: 'Enter Your Request',
+              labelText: 'Mobile Number',
+              prefixIcon: Icon(Icons.phone),
             ),
           ),
+          const SizedBox(height: 18),
+          const Text(
+            'Select UC Package',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(
+            value: selectedPackage,
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.shopping_bag),
+            ),
+            items: packages.map((item) {
+              return DropdownMenuItem(
+                value: item,
+                child: Text(item),
+              );
+            }).toList(),
+            onChanged: (value) {
+              if (value != null) {
+                setState(() => selectedPackage = value);
+              }
+            },
+          ),
           const SizedBox(height: 20),
-          ElevatedButton(
-            onPressed: submit,
-            child: const Text('Submit Request'),
+          const Text(
+            'Attach Payment / Order Picture',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 10),
+          GestureDetector(
+            onTap: showImageOptions,
+            child: Container(
+              height: 160,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: cardColor,
+                borderRadius: BorderRadius.circular(15),
+                border: Border.all(color: primaryColor),
+              ),
+              child: selectedImage == null
+                  ? const Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.add_a_photo,
+                          color: primaryColor,
+                          size: 40,
+                        ),
+                        SizedBox(height: 8),
+                        Text('Choose Camera or Gallery'),
+                      ],
+                    )
+                  : ClipRRect(
+                      borderRadius: BorderRadius.circular(15),
+                      child: Image.file(
+                        selectedImage!,
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+            ),
+          ),
+          const SizedBox(height: 25),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: submitting ? null : submitUCOrder,
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: submitting
+                    ? const CircularProgressIndicator()
+                    : const Text('Submit UC Order'),
+              ),
+            ),
           ),
         ],
       ),
@@ -1024,11 +1157,15 @@ class OrdersPage extends StatelessWidget {
             .snapshots(),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return const Center(child: Text('Unable to load orders'));
+            return const Center(
+              child: Text('Unable to load orders'),
+            );
           }
+
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
+
           if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
             return const Center(child: Text('No orders found'));
           }
@@ -1037,6 +1174,7 @@ class OrdersPage extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             children: snapshot.data!.docs.map((doc) {
               final data = doc.data() as Map<String, dynamic>;
+
               return Card(
                 color: cardColor,
                 child: ListTile(
@@ -1070,11 +1208,13 @@ class SupportPage extends StatelessWidget {
   const SupportPage({super.key});
 
   Future<void> openWhatsApp() async {
-    final uri = Uri.parse(
-      'https://wa.me/92337035444',
-    );
+    final uri = Uri.parse('https://wa.me/923370335444');
+
     if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
+      await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
     }
   }
 
