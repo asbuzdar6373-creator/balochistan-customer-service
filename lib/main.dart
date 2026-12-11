@@ -377,7 +377,7 @@ class HomePage extends StatelessWidget {
                   ),
                   const SizedBox(height: 25),
                   const Text(
-                    'Koch',
+                    'Categries',
                     style: TextStyle(
                       fontSize: 21,
                       fontWeight: FontWeight.bold,
