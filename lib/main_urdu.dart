@@ -81,7 +81,7 @@ final List<String> categories = [
   'Bluetooth Speakers',
   'Other Accessories',
   'Computer Accessories',
-  'Electric',
+  'Electronic',
   'MP3',
   'Modem / Router',
 ];
