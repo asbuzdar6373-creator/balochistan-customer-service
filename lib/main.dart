@@ -1,6 +1,5 @@
 
 import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -10,90 +9,125 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+final ValueNotifier<bool> urduMode = ValueNotifier(false);
+
+String tr(String en, String ur) => urduMode.value ? ur : en;
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
   runApp(const BalochistanApp());
 }
 
-const Color bgColor = Color(0xFF0B1120);
-const Color cardColor = Color(0xFF172337);
-const Color primaryColor = Color(0xFF16C7A0);
-const Color mutedColor = Color(0xFF9BAAC0);
+const bgColor = Color(0xFF0B1120);
+const cardColor = Color(0xFF172337);
+const primaryColor = Color(0xFF16C7A0);
+const mutedColor = Color(0xFF9BAAC0);
 
 class Product {
-  final String name;
-  final String category;
+  final String name, category, imageUrl;
   final double price;
-  final String imageUrl;
-
   const Product(this.name, this.category, this.price, this.imageUrl);
 }
 
-final List<String> categories = [
-  'Chargers',
-  'Handsfree',
-  'USB Cables',
-  'Mobile Covers',
-  'Screen Protectors',
-  'Power Banks',
-  'Bluetooth Speakers',
-  'Other Accessories',
-  'Computer Accessories',
-  'Electric',
-  'MP3',
-  'Modem / Router',
+const chargerPhoto = 'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=500';
+const headphonePhoto = 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500';
+const cablePhoto = 'https://images.unsplash.com/photo-1615526675159-e248c3021d3f?w=500';
+const coverPhoto = 'https://images.unsplash.com/photo-1601593346740-925612772716?w=500';
+const powerBankPhoto = 'https://images.unsplash.com/photo-1609091839311-d5365f9ff1c5?w=500';
+const speakerPhoto = 'https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?w=500';
+const computerPhoto = 'https://images.unsplash.com/photo-1527814050087-3793815479db?w=500';
+const routerPhoto = 'https://images.unsplash.com/photo-1606904825846-647eb07f5be2?w=500';
+const electricPhoto = 'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=500';
+
+const categories = [
+  'Chargers', 'Handsfree', 'USB Cables', 'Mobile Covers',
+  'Screen Protectors', 'Power Banks', 'Bluetooth Speakers',
+  'Other Accessories', 'Computer Accessories', 'Electric',
+  'MP3', 'Modem / Router'
 ];
 
-const String chargerPhoto =
-    'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=500';
-const String headphonePhoto =
-    'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500';
-const String cablePhoto =
-    'https://images.unsplash.com/photo-1615526675159-e248c3021d3f?w=500';
-const String coverPhoto =
-    'https://images.unsplash.com/photo-1601593346740-925612772716?w=500';
-const String powerBankPhoto =
-    'https://images.unsplash.com/photo-1609091839311-d5365f9ff1c5?w=500';
-const String speakerPhoto =
-    'https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?w=500';
-const String computerPhoto =
-    'https://images.unsplash.com/photo-1527814050087-3793815479db?w=500';
-const String routerPhoto =
-    'https://images.unsplash.com/photo-1606904825846-647eb07f5be2?w=500';
-const String electricPhoto =
-    'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=500';
+const categoryUrdu = {
+  'Chargers':'چارجرز',
+  'Handsfree':'ہینڈز فری',
+  'USB Cables':'یو ایس بی کیبلز',
+  'Mobile Covers':'موبائل کور',
+  'Screen Protectors':'اسکرین پروٹیکٹر',
+  'Power Banks':'پاور بینک',
+  'Bluetooth Speakers':'بلوٹوتھ اسپیکر',
+  'Other Accessories':'دیگر لوازمات',
+  'Computer Accessories':'کمپیوٹر لوازمات',
+  'Electric':'الیکٹرک سامان',
+  'MP3':'ایم پی تھری',
+  'Modem / Router':'موڈیم / راؤٹر'
+};
 
-final List<Product> products = [
-  Product('Fast Charger', 'Chargers', 1200, chargerPhoto),
-  Product('Original Charger', 'Chargers', 1800, chargerPhoto),
-  Product('Type-C Charger', 'Chargers', 1500, chargerPhoto),
-  Product('Wired Handsfree', 'Handsfree', 500, headphonePhoto),
-  Product('Bluetooth Handsfree', 'Handsfree', 2500, headphonePhoto),
-  Product('Gaming Handsfree', 'Handsfree', 1800, headphonePhoto),
-  Product('Type-C Cable', 'USB Cables', 350, cablePhoto),
-  Product('iPhone Cable', 'USB Cables', 700, cablePhoto),
-  Product('Fast Charging Cable', 'USB Cables', 600, cablePhoto),
-  Product('Silicone Cover', 'Mobile Covers', 400, coverPhoto),
-  Product('Premium Cover', 'Mobile Covers', 800, coverPhoto),
-  Product('Tempered Glass', 'Screen Protectors', 300, coverPhoto),
-  Product('Privacy Glass', 'Screen Protectors', 600, coverPhoto),
-  Product('Power Bank 10000mAh', 'Power Banks', 3500, powerBankPhoto),
-  Product('Power Bank 20000mAh', 'Power Banks', 5500, powerBankPhoto),
-  Product('Bluetooth Speaker', 'Bluetooth Speakers', 2200, speakerPhoto),
-  Product('Computer Mouse', 'Computer Accessories', 900, computerPhoto),
-  Product('Computer Keyboard', 'Computer Accessories', 1800, computerPhoto),
-  Product('USB Flash Drive', 'Computer Accessories', 1200, computerPhoto),
-  Product('LED Bulb', 'Electric', 350, electricPhoto),
-  Product('Extension Board', 'Electric', 1000, electricPhoto),
-  Product('Electric Adapter', 'Electric', 500, chargerPhoto),
-  Product('MP3 Player', 'MP3', 1800, speakerPhoto),
-  Product('MP3 Memory Card', 'MP3', 700, computerPhoto),
-  Product('MP3 Cable', 'MP3', 300, cablePhoto),
-  Product('WiFi Modem', 'Modem / Router', 3500, routerPhoto),
-  Product('WiFi Router', 'Modem / Router', 4500, routerPhoto),
-  Product('Router Adapter', 'Modem / Router', 800, chargerPhoto),
-  Product('Other Accessory', 'Other Accessories', 500, coverPhoto),
+String productName(String name) {
+  if (!urduMode.value) return name;
+  const names = {
+    'Fast Charger':'فاسٹ چارجر',
+    'Original Charger':'اصلی چارجر',
+    'Type-C Charger':'ٹائپ سی چارجر',
+    'Wired Handsfree':'وائرڈ ہینڈز فری',
+    'Bluetooth Handsfree':'بلوٹوتھ ہینڈز فری',
+    'Gaming Handsfree':'گیمنگ ہینڈز فری',
+    'Type-C Cable':'ٹائپ سی کیبل',
+    'iPhone Cable':'آئی فون کیبل',
+    'Fast Charging Cable':'فاسٹ چارجنگ کیبل',
+    'Silicone Cover':'سلیکون کور',
+    'Premium Cover':'پریمیم کور',
+    'Tempered Glass':'ٹمپرڈ گلاس',
+    'Privacy Glass':'پرائیویسی گلاس',
+    'Power Bank 10000mAh':'پاور بینک 10000mAh',
+    'Power Bank 20000mAh':'پاور بینک 20000mAh',
+    'Bluetooth Speaker':'بلوٹوتھ اسپیکر',
+    'Computer Mouse':'کمپیوٹر ماؤس',
+    'Computer Keyboard':'کمپیوٹر کی بورڈ',
+    'USB Flash Drive':'یو ایس بی فلیش ڈرائیو',
+    'LED Bulb':'ایل ای ڈی بلب',
+    'Extension Board':'ایکسٹینشن بورڈ',
+    'Electric Adapter':'الیکٹرک اڈاپٹر',
+    'MP3 Player':'ایم پی تھری پلیئر',
+    'MP3 Memory Card':'ایم پی تھری میموری کارڈ',
+    'MP3 Cable':'ایم پی تھری کیبل',
+    'WiFi Modem':'وائی فائی موڈیم',
+    'WiFi Router':'وائی فائی راؤٹر',
+    'Router Adapter':'راؤٹر اڈاپٹر',
+    'Other Accessory':'دیگر لوازمات'
+  };
+  return names[name] ?? name;
+}
+
+final products = <Product>[
+  Product('Fast Charger','Chargers',1200,chargerPhoto),
+  Product('Original Charger','Chargers',1800,chargerPhoto),
+  Product('Type-C Charger','Chargers',1500,chargerPhoto),
+  Product('Wired Handsfree','Handsfree',500,headphonePhoto),
+  Product('Bluetooth Handsfree','Handsfree',2500,headphonePhoto),
+  Product('Gaming Handsfree','Handsfree',1800,headphonePhoto),
+  Product('Type-C Cable','USB Cables',350,cablePhoto),
+  Product('iPhone Cable','USB Cables',700,cablePhoto),
+  Product('Fast Charging Cable','USB Cables',600,cablePhoto),
+  Product('Silicone Cover','Mobile Covers',400,coverPhoto),
+  Product('Premium Cover','Mobile Covers',800,coverPhoto),
+  Product('Tempered Glass','Screen Protectors',300,coverPhoto),
+  Product('Privacy Glass','Screen Protectors',600,coverPhoto),
+  Product('Power Bank 10000mAh','Power Banks',3500,powerBankPhoto),
+  Product('Power Bank 20000mAh','Power Banks',5500,powerBankPhoto),
+  Product('Bluetooth Speaker','Bluetooth Speakers',2200,speakerPhoto),
+  Product('Computer Mouse','Computer Accessories',900,computerPhoto),
+  Product('Computer Keyboard','Computer Accessories',1800,computerPhoto),
+  Product('USB Flash Drive','Computer Accessories',1200,computerPhoto),
+  Product('LED Bulb','Electric',350,electricPhoto),
+  Product('Extension Board','Electric',1000,electricPhoto),
+  Product('Electric Adapter','Electric',500,chargerPhoto),
+  Product('MP3 Player','MP3',1800,speakerPhoto),
+  Product('MP3 Memory Card','MP3',700,computerPhoto),
+  Product('MP3 Cable','MP3',300,cablePhoto),
+  Product('WiFi Modem','Modem / Router',3500,routerPhoto),
+  Product('WiFi Router','Modem / Router',4500,routerPhoto),
+  Product('Router Adapter','Modem / Router',800,chargerPhoto),
+  Product('Other Accessory','Other Accessories',500,coverPhoto),
 ];
 
 class BalochistanApp extends StatelessWidget {
@@ -101,60 +135,74 @@ class BalochistanApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'Balochistan Customer Service',
-      theme: ThemeData(
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: bgColor,
-        primaryColor: primaryColor,
-        colorScheme: const ColorScheme.dark(
-          primary: primaryColor,
-          surface: cardColor,
-        ),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: bgColor,
-          foregroundColor: Colors.white,
-          elevation: 0,
-        ),
-        cardColor: cardColor,
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: cardColor,
-          hintStyle: const TextStyle(color: mutedColor),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide.none,
+    return ValueListenableBuilder<bool>(
+      valueListenable: urduMode,
+      builder: (context, urdu, child) {
+        return MaterialApp(
+          debugShowCheckedModeBanner: false,
+          title: 'Balochistan Customer Service',
+          theme: ThemeData(
+            brightness: Brightness.dark,
+            scaffoldBackgroundColor: bgColor,
+            primaryColor: primaryColor,
+            colorScheme: const ColorScheme.dark(
+              primary: primaryColor,
+              surface: cardColor,
+            ),
+            appBarTheme: const AppBarTheme(
+              backgroundColor: bgColor,
+              foregroundColor: Colors.white,
+              elevation: 0,
+            ),
+            cardColor: cardColor,
+            inputDecorationTheme: InputDecorationTheme(
+              filled: true,
+              fillColor: cardColor,
+              hintStyle: const TextStyle(color: mutedColor),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
+            ),
+            useMaterial3: true,
           ),
-        ),
-        useMaterial3: true,
-      ),
-      home: const AuthGate(),
+          builder: (context, child) => Directionality(
+            textDirection: urdu ? TextDirection.rtl : TextDirection.ltr,
+            child: child!,
+          ),
+          home: const AuthGate(),
+        );
+      },
     );
   }
 }
 
-// AUTHENTICATION
+class LanguageButton extends StatelessWidget {
+  const LanguageButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton(
+      onPressed: () => urduMode.value = !urduMode.value,
+      child: Text(
+        urduMode.value ? 'English' : 'اردو',
+        style: const TextStyle(color: primaryColor,fontWeight: FontWeight.bold),
+      ),
+    );
+  }
+}
 
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
-
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<User?>(
       stream: FirebaseAuth.instance.authStateChanges(),
-      builder: (context, snapshot) {
+      builder: (context,snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
-          );
+          return const Scaffold(body: Center(child:CircularProgressIndicator()));
         }
-
-        if (snapshot.hasData) {
-          return const MainScreen();
-        }
-
-        return const LoginPage();
+        return snapshot.hasData ? const MainScreen() : const LoginPage();
       },
     );
   }
@@ -162,7 +210,6 @@ class AuthGate extends StatelessWidget {
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
-
   @override
   State<LoginPage> createState() => _LoginPageState();
 }
@@ -170,9 +217,7 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   final email = TextEditingController();
   final password = TextEditingController();
-
-  bool loading = false;
-  bool obscure = true;
+  bool loading = false, obscure = true;
 
   @override
   void dispose() {
@@ -182,1463 +227,637 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   void message(String value) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(value)),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(value)));
   }
 
   Future<void> login() async {
     if (email.text.trim().isEmpty || password.text.isEmpty) {
-      message('Please enter email and password');
+      message(tr('Please enter email and password','ای میل اور پاس ورڈ درج کریں'));
       return;
     }
-
-    setState(() => loading = true);
-
+    setState(()=>loading=true);
     try {
       await FirebaseAuth.instance.signInWithEmailAndPassword(
-        email: email.text.trim(),
-        password: password.text,
-      );
-    } on FirebaseAuthException catch (e) {
-      message(e.message ?? 'Login failed');
-    } catch (e) {
-      message('Error: $e');
-    } finally {
-      if (mounted) setState(() => loading = false);
-    }
+        email:email.text.trim(),password:password.text);
+    } on FirebaseAuthException catch(e) {
+      message(e.message ?? tr('Login failed','لاگ ان ناکام ہوگیا'));
+    } catch(e) { message('Error: $e'); }
+    finally { if(mounted)setState(()=>loading=false); }
   }
 
   Future<void> signup() async {
-    if (email.text.trim().isEmpty || password.text.length < 6) {
-      message('Enter email and a password of at least 6 characters');
+    if(email.text.trim().isEmpty || password.text.length<6) {
+      message(tr('Enter email and a password of at least 6 characters',
+          'ای میل اور کم از کم 6 حروف کا پاس ورڈ درج کریں'));
       return;
     }
-
-    setState(() => loading = true);
-
+    setState(()=>loading=true);
     try {
       await FirebaseAuth.instance.createUserWithEmailAndPassword(
-        email: email.text.trim(),
-        password: password.text,
-      );
-      message('Account created successfully');
-    } on FirebaseAuthException catch (e) {
-      message(e.message ?? 'Account creation failed');
-    } catch (e) {
-      message('Error: $e');
-    } finally {
-      if (mounted) setState(() => loading = false);
-    }
+        email:email.text.trim(),password:password.text);
+      message(tr('Account created successfully','اکاؤنٹ کامیابی سے بن گیا'));
+    } on FirebaseAuthException catch(e) {
+      message(e.message ?? tr('Account creation failed','اکاؤنٹ نہیں بن سکا'));
+    } catch(e) { message('Error: $e'); }
+    finally { if(mounted)setState(()=>loading=false); }
   }
 
   Future<void> forgotPassword() async {
-    if (email.text.trim().isEmpty) {
-      message('Please enter your email first');
+    if(email.text.trim().isEmpty) {
+      message(tr('Please enter your email first','پہلے اپنی ای میل درج کریں'));
       return;
     }
-
     try {
-      await FirebaseAuth.instance.sendPasswordResetEmail(
-        email: email.text.trim(),
-      );
-      message('Password reset email has been sent');
-    } on FirebaseAuthException catch (e) {
-      message(e.message ?? 'Unable to send reset email');
+      await FirebaseAuth.instance.sendPasswordResetEmail(email:email.text.trim());
+      message(tr('Password reset email has been sent','پاس ورڈ ری سیٹ ای میل بھیج دی گئی'));
+    } on FirebaseAuthException catch(e) {
+      message(e.message ?? tr('Unable to send reset email','ای میل نہیں بھیجی جا سکی'));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      appBar: AppBar(actions:const [LanguageButton()]),
       body: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(25),
-          child: Column(
-            children: [
-              const Icon(
-                Icons.phone_android,
-                color: primaryColor,
-                size: 75,
-              ),
-              const SizedBox(height: 15),
-              const Text(
-                'Balochistan Customer Service',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 35),
-              const Text(
-                'Customer Login',
-                style: TextStyle(
-                  fontSize: 23,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 20),
-              TextField(
-                controller: email,
-                keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(
-                  labelText: 'Email Address',
-                  prefixIcon: Icon(Icons.email),
-                ),
-              ),
-              const SizedBox(height: 15),
-              TextField(
-                controller: password,
-                obscureText: obscure,
-                decoration: InputDecoration(
-                  labelText: 'Password',
-                  prefixIcon: const Icon(Icons.lock),
-                  suffixIcon: IconButton(
-                    onPressed: () {
-                      setState(() => obscure = !obscure);
-                    },
-                    icon: Icon(
-                      obscure ? Icons.visibility : Icons.visibility_off,
-                    ),
-                  ),
-                ),
-              ),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: loading ? null : forgotPassword,
-                  child: const Text('Forgot Password?'),
-                ),
-              ),
-              const SizedBox(height: 10),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: loading ? null : login,
-                  child: Padding(
-                    padding: const EdgeInsets.all(13),
-                    child: loading
-                        ? const CircularProgressIndicator()
-                        : const Text('LOGIN'),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton(
-                  onPressed: loading ? null : signup,
-                  child: const Text('CREATE NEW ACCOUNT'),
-                ),
-              ),
-            ],
-          ),
+          padding:const EdgeInsets.all(25),
+          child:Column(children:[
+            const Icon(Icons.phone_android,color:primaryColor,size:75),
+            const SizedBox(height:15),
+            Text('Balochistan Customer Service',
+              textAlign:TextAlign.center,
+              style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
+            const SizedBox(height:35),
+            Text(tr('Customer Login','کسٹمر لاگ ان'),
+              style:const TextStyle(fontSize:23,fontWeight:FontWeight.bold)),
+            const SizedBox(height:20),
+            TextField(controller:email,keyboardType:TextInputType.emailAddress,
+              decoration:InputDecoration(
+                labelText:tr('Email Address','ای میل ایڈریس'),
+                prefixIcon:const Icon(Icons.email))),
+            const SizedBox(height:15),
+            TextField(controller:password,obscureText:obscure,
+              decoration:InputDecoration(
+                labelText:tr('Password','پاس ورڈ'),
+                prefixIcon:const Icon(Icons.lock),
+                suffixIcon:IconButton(
+                  onPressed:()=>setState(()=>obscure=!obscure),
+                  icon:Icon(obscure?Icons.visibility:Icons.visibility_off)))),
+            Align(alignment:Alignment.centerRight,
+              child:TextButton(
+                onPressed:loading?null:forgotPassword,
+                child:Text(tr('Forgot Password?','پاس ورڈ بھول گئے؟')))),
+            const SizedBox(height:10),
+            SizedBox(width:double.infinity,
+              child:ElevatedButton(
+                onPressed:loading?null:login,
+                child:Padding(padding:const EdgeInsets.all(13),
+                  child:loading?const CircularProgressIndicator():
+                    Text(tr('LOGIN','لاگ ان'))))),
+            const SizedBox(height:12),
+            SizedBox(width:double.infinity,
+              child:OutlinedButton(
+                onPressed:loading?null:signup,
+                child:Text(tr('CREATE NEW ACCOUNT','نیا اکاؤنٹ بنائیں')))),
+          ]),
         ),
       ),
     );
   }
 }
 
-// MAIN SCREEN
-
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
-
   @override
-  State<MainScreen> createState() => _MainScreenState();
+  State<MainScreen> createState()=>_MainScreenState();
 }
 
 class _MainScreenState extends State<MainScreen> {
-  int selectedTab = 0;
-  final Map<Product, int> cart = {};
+  int selectedTab=0;
+  final Map<Product,int> cart={};
 
-  int get cartCount =>
-      cart.values.fold(0, (sum, quantity) => sum + quantity);
+  int get cartCount=>cart.values.fold(0,(a,b)=>a+b);
+  double get cartTotal=>cart.entries.fold(0,(sum,e)=>sum+e.key.price*e.value);
 
-  double get cartTotal {
-    double total = 0;
-    cart.forEach((product, quantity) {
-      total += product.price * quantity;
-    });
-    return total;
-  }
+  void addProduct(Product p)=>setState(()=>cart[p]=(cart[p]??0)+1);
+  void decreaseProduct(Product p)=>setState((){
+    if(cart.containsKey(p)) {
+      if(cart[p]!>1) {cart[p]=cart[p]!-1;} else {cart.remove(p);}
+    }
+  });
 
-  void addProduct(Product product) {
-    setState(() {
-      cart[product] = (cart[product] ?? 0) + 1;
-    });
-  }
-
-  void decreaseProduct(Product product) {
-    setState(() {
-      if (cart.containsKey(product)) {
-        if (cart[product]! > 1) {
-          cart[product] = cart[product]! - 1;
-        } else {
-          cart.remove(product);
-        }
-      }
-    });
-  }
-
-  Future<void> placeOrder(
-    String name,
-    String phone,
-    String address,
-  ) async {
-    if (cart.isEmpty) return;
-
-    final user = FirebaseAuth.instance.currentUser;
-
-    final orderItems = cart.entries.map((entry) {
-      return {
-        'product': entry.key.name,
-        'category': entry.key.category,
-        'price': entry.key.price,
-        'quantity': entry.value,
-      };
+  Future<void> placeOrder(String name,String phone,String address) async {
+    if(cart.isEmpty)return;
+    final user=FirebaseAuth.instance.currentUser;
+    final items=cart.entries.map((e)=> {
+      'product':e.key.name,'category':e.key.category,
+      'price':e.key.price,'quantity':e.value
     }).toList();
-
-    final total = cartTotal;
-
     try {
       await FirebaseFirestore.instance.collection('orders').add({
-        'customerName': name,
-        'phone': phone,
-        'address': address,
-        'email': user?.email ?? '',
-        'userId': user?.uid ?? '',
-        'items': orderItems,
-        'total': total,
-        'status': 'Pending',
-        'createdAt': FieldValue.serverTimestamp(),
+        'customerName':name,'phone':phone,'address':address,
+        'email':user?.email??'','userId':user?.uid??'',
+        'items':items,'total':cartTotal,'status':'Pending',
+        'createdAt':FieldValue.serverTimestamp(),
       });
-
-      if (!mounted) return;
-
-      setState(() {
-        cart.clear();
-        selectedTab = 0;
-      });
-
+      if(!mounted)return;
+      setState(()=>{cart.clear(),selectedTab=0});
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Order submitted successfully!'),
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Order failed: $e')),
-      );
+        SnackBar(content:Text(tr('Order submitted successfully!','آرڈر کامیابی سے جمع ہوگیا'))));
+    } catch(e) {
+      if(!mounted)return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Order failed: $e')));
     }
   }
 
   void openCategory(String category) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => CategoryPage(
-          category: category,
-          cart: cart,
-          onAdd: addProduct,
-          onDecrease: decreaseProduct,
-        ),
-      ),
-    ).then((_) {
-      if (mounted) setState(() {});
-    });
+    Navigator.push(context,MaterialPageRoute(builder:(_)=>CategoryPage(
+      category:category,cart:cart,onAdd:addProduct,onDecrease:decreaseProduct)))
+      .then((_) {if(mounted)setState((){});});
   }
 
   @override
   Widget build(BuildContext context) {
-    final pages = [
-      HomePage(
-        cart: cart,
-        onAdd: addProduct,
-        onDecrease: decreaseProduct,
-        onCategoryTap: openCategory,
-      ),
-      CartPage(
-        cart: cart,
-        total: cartTotal,
-        onAdd: addProduct,
-        onDecrease: decreaseProduct,
-        onCheckout: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => CheckoutPage(onSubmit: placeOrder),
-            ),
-          );
-        },
-      ),
-      const OrdersPage(),
-      const RepairPage(),
-      const UCPage(),
-      const SupportPage(),
+    final pages=[
+      HomePage(cart:cart,onAdd:addProduct,onDecrease:decreaseProduct,onCategoryTap:openCategory),
+      CartPage(cart:cart,total:cartTotal,onAdd:addProduct,onDecrease:decreaseProduct,
+        onCheckout:()=>Navigator.push(context,MaterialPageRoute(
+          builder:(_)=>CheckoutPage(onSubmit:placeOrder)))),
+      const OrdersPage(),const RepairPage(),const UCPage(),const SupportPage()
     ];
+    final labels=[
+      tr('Home','ہوم'),tr('Cart','کارٹ'),tr('Orders','آرڈرز'),
+      tr('Repair','مرمت'),tr('PUBG UC','پب جی یو سی'),tr('Support','سپورٹ')
+    ];
+    final icons=[Icons.home_outlined,Icons.shopping_cart_outlined,
+      Icons.receipt_long_outlined,Icons.build_circle_outlined,
+      Icons.sports_esports_outlined,Icons.support_agent];
 
     return Scaffold(
-      body: IndexedStack(
-        index: selectedTab,
-        children: pages,
-      ),
-      bottomNavigationBar: NavigationBar(
-        backgroundColor: cardColor,
-        indicatorColor: primaryColor.withOpacity(0.2),
-        selectedIndex: selectedTab,
-        onDestinationSelected: (index) {
-          setState(() => selectedTab = index);
-        },
-        destinations: [
-          const NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home, color: primaryColor),
-            label: 'Home',
-          ),
-          NavigationDestination(
-            icon: Badge(
-              isLabelVisible: cartCount > 0,
-              label: Text('$cartCount'),
-              child: const Icon(Icons.shopping_cart_outlined),
-            ),
-            label: 'Cart',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.receipt_long_outlined),
-            label: 'Orders',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.build_circle_outlined),
-            label: 'Repair',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.sports_esports_outlined),
-            label: 'PUBG UC',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.support_agent),
-            label: 'Support',
-          ),
-        ],
+      body:IndexedStack(index:selectedTab,children:pages),
+      bottomNavigationBar:NavigationBar(
+        backgroundColor:cardColor,
+        indicatorColor:primaryColor.withOpacity(0.2),
+        selectedIndex:selectedTab,
+        onDestinationSelected:(i)=>setState(()=>selectedTab=i),
+        destinations:List.generate(6,(i)=>NavigationDestination(
+          icon:i==1?Badge(isLabelVisible:cartCount>0,label:Text('$cartCount'),
+            child:Icon(icons[i])):Icon(icons[i]),
+          label:labels[i])),
       ),
     );
   }
 }
 
-// HOME SCREEN
-
 class HomePage extends StatelessWidget {
-  final Map<Product, int> cart;
-  final Function(Product) onAdd;
-  final Function(Product) onDecrease;
+  final Map<Product,int> cart;
+  final Function(Product) onAdd,onDecrease;
   final Function(String) onCategoryTap;
-
-  const HomePage({
-    super.key,
-    required this.cart,
-    required this.onAdd,
-    required this.onDecrease,
-    required this.onCategoryTap,
-  });
+  const HomePage({super.key,required this.cart,required this.onAdd,
+    required this.onDecrease,required this.onCategoryTap});
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.phone_android,
-                        color: primaryColor,
-                        size: 34,
-                      ),
-                      const SizedBox(width: 10),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Balochistan',
-                              style: TextStyle(
-                                fontSize: 21,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            Text(
-                              'Customer Service',
-                              style: TextStyle(color: mutedColor),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Icon(
-                        Icons.location_on,
-                        color: primaryColor,
-                      ),
-                      const Text('Quetta'),
-                      IconButton(
-                        tooltip: 'Logout',
-                        onPressed: () async {
-                          await FirebaseAuth.instance.signOut();
-                        },
-                        icon: const Icon(
-                          Icons.logout,
-                          color: primaryColor,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [
-                          Color(0xFF087F70),
-                          Color(0xFF172337),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    child: const Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Welcome!',
-                          style: TextStyle(
-                            fontSize: 25,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        SizedBox(height: 8),
-                        Text('Mobile Repairing & Accessories'),
-                        SizedBox(height: 8),
-                        Text(
-                          'Quality Service at Your Doorstep',
-                          style: TextStyle(color: Colors.white70),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 25),
-                  const Text(
-                    'Categories',
-                    style: TextStyle(
-                      fontSize: 21,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    height: 45,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: categories.length,
-                      separatorBuilder: (_, __) =>
-                          const SizedBox(width: 20),
-                      itemBuilder: (context, index) {
-                        final category = categories[index];
-                        return GestureDetector(
-                          onTap: () => onCategoryTap(category),
-                          child: Center(
-                            child: Text(
-                              category,
-                              style: const TextStyle(
-                                color: primaryColor,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 25),
-                  const Text(
-                    'Featured Accessories',
-                    style: TextStyle(
-                      fontSize: 21,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-              ),
-            ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            sliver: SliverGrid(
-              delegate: SliverChildBuilderDelegate(
-                (context, index) {
-                  final product = products[index];
-                  final quantity = cart[product] ?? 0;
-
-                  return Container(
-                    decoration: BoxDecoration(
-                      color: cardColor,
-                      borderRadius: BorderRadius.circular(15),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: () => onCategoryTap(product.category),
-                            child: SizedBox(
-                              width: double.infinity,
-                              child: Image.network(
-                                product.imageUrl,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) =>
-                                    const Center(
-                                  child: Icon(
-                                    Icons.image_not_supported,
-                                    size: 40,
-                                    color: mutedColor,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(9, 7, 9, 2),
-                          child: Text(
-                            product.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 9),
-                          child: Text(
-                            'Rs. ${product.price.toStringAsFixed(0)}',
-                            style: const TextStyle(
-                              color: primaryColor,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.only(
-                            left: 4,
-                            right: 4,
-                            bottom: 4,
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              IconButton(
-                                visualDensity: VisualDensity.compact,
-                                onPressed: () => onDecrease(product),
-                                icon: const Icon(
-                                  Icons.remove_circle_outline,
-                                  size: 21,
-                                ),
-                              ),
-                              Text(
-                                '$quantity',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              IconButton(
-                                visualDensity: VisualDensity.compact,
-                                onPressed: () => onAdd(product),
-                                icon: const Icon(
-                                  Icons.add_circle,
-                                  color: primaryColor,
-                                  size: 21,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-                childCount: products.length,
-              ),
-              gridDelegate:
-                  const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: 0.68,
-              ),
-            ),
-          ),
-          const SliverToBoxAdapter(
-            child: SizedBox(height: 25),
-          ),
-        ],
-      ),
-    );
+    return SafeArea(child:CustomScrollView(slivers:[
+      SliverToBoxAdapter(child:Padding(
+        padding:const EdgeInsets.all(18),
+        child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Row(children:[
+            const Icon(Icons.phone_android,color:primaryColor,size:34),
+            const SizedBox(width:10),
+            const Expanded(child:Column(
+              crossAxisAlignment:CrossAxisAlignment.start,children:[
+                Text('Balochistan',style:TextStyle(fontSize:21,fontWeight:FontWeight.bold)),
+                Text('Customer Service',style:TextStyle(color:mutedColor))
+              ])),
+            const Icon(Icons.location_on,color:primaryColor),
+            const Text('Quetta'),
+            const LanguageButton(),
+            IconButton(tooltip:tr('Logout','لاگ آؤٹ'),
+              onPressed:()=>FirebaseAuth.instance.signOut(),
+              icon:const Icon(Icons.logout,color:primaryColor))
+          ]),
+          const SizedBox(height:24),
+          Container(width:double.infinity,padding:const EdgeInsets.all(20),
+            decoration:BoxDecoration(
+              gradient:const LinearGradient(colors:[Color(0xFF087F70),cardColor]),
+              borderRadius:BorderRadius.circular(18)),
+            child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              Text(tr('Welcome!','خوش آمدید!'),
+                style:const TextStyle(fontSize:25,fontWeight:FontWeight.bold)),
+              const SizedBox(height:8),
+              Text(tr('Mobile Repairing & Accessories','موبائل مرمت اور لوازمات')),
+              const SizedBox(height:8),
+              Text(tr('Quality Service at Your Doorstep','بہترین سروس آپ کی دہلیز پر'),
+                style:const TextStyle(color:Colors.white70))
+            ])),
+          const SizedBox(height:25),
+          Text(tr('Categories','اقسام'),
+            style:const TextStyle(fontSize:21,fontWeight:FontWeight.bold)),
+          const SizedBox(height:12),
+          SizedBox(height:45,child:ListView.separated(
+            scrollDirection:Axis.horizontal,itemCount:categories.length,
+            separatorBuilder:(_,__)=>const SizedBox(width:20),
+            itemBuilder:(context,i)=>GestureDetector(
+              onTap:()=>onCategoryTap(categories[i]),
+              child:Center(child:Text(
+                urduMode.value?categoryUrdu[categories[i]]!:categories[i],
+                style:const TextStyle(color:primaryColor,fontWeight:FontWeight.w600)))))),
+          const SizedBox(height:25),
+          Text(tr('Featured Accessories','نمایاں لوازمات'),
+            style:const TextStyle(fontSize:21,fontWeight:FontWeight.bold)),
+          const SizedBox(height:12)
+        ]))),
+      SliverPadding(padding:const EdgeInsets.symmetric(horizontal:16),
+        sliver:SliverGrid(
+          delegate:SliverChildBuilderDelegate((context,i){
+            final p=products[i]; final q=cart[p]??0;
+            return Container(decoration:BoxDecoration(color:cardColor,
+              borderRadius:BorderRadius.circular(15)),clipBehavior:Clip.antiAlias,
+              child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                Expanded(child:GestureDetector(onTap:()=>onCategoryTap(p.category),
+                  child:SizedBox(width:double.infinity,child:Image.network(p.imageUrl,
+                    fit:BoxFit.cover,errorBuilder:(_,__,___)=>const Center(
+                      child:Icon(Icons.image_not_supported,size:40,color:mutedColor)))))),
+                Padding(padding:const EdgeInsets.fromLTRB(9,7,9,2),
+                  child:Text(productName(p.name),maxLines:1,
+                    overflow:TextOverflow.ellipsis,
+                    style:const TextStyle(fontWeight:FontWeight.bold))),
+                Padding(padding:const EdgeInsets.symmetric(horizontal:9),
+                  child:Text('Rs. ${p.price.toStringAsFixed(0)}',
+                    style:const TextStyle(color:primaryColor,fontWeight:FontWeight.bold))),
+                Row(mainAxisAlignment:MainAxisAlignment.center,children:[
+                  IconButton(visualDensity:VisualDensity.compact,
+                    onPressed:()=>onDecrease(p),icon:const Icon(Icons.remove_circle_outline,size:21)),
+                  Text('$q',style:const TextStyle(fontWeight:FontWeight.bold)),
+                  IconButton(visualDensity:VisualDensity.compact,
+                    onPressed:()=>onAdd(p),icon:const Icon(Icons.add_circle,color:primaryColor,size:21))
+                ])
+              ]));
+          },childCount:products.length),
+          gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount:2,mainAxisSpacing:12,crossAxisSpacing:12,childAspectRatio:0.68))),
+      const SliverToBoxAdapter(child:SizedBox(height:25))
+    ]));
   }
 }
-
-// CATEGORY PRODUCTS
 
 class CategoryPage extends StatelessWidget {
   final String category;
-  final Map<Product, int> cart;
-  final Function(Product) onAdd;
-  final Function(Product) onDecrease;
-
-  const CategoryPage({
-    super.key,
-    required this.category,
-    required this.cart,
-    required this.onAdd,
-    required this.onDecrease,
-  });
-
+  final Map<Product,int> cart;
+  final Function(Product) onAdd,onDecrease;
+  const CategoryPage({super.key,required this.category,required this.cart,
+    required this.onAdd,required this.onDecrease});
   @override
   Widget build(BuildContext context) {
-    final items = products.where((p) => p.category == category).toList();
-
+    final items=products.where((p)=>p.category==category).toList();
     return Scaffold(
-      appBar: AppBar(title: Text(category)),
-      body: items.isEmpty
-          ? const Center(child: Text('No products available'))
-          : ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: items.length,
-              itemBuilder: (context, index) {
-                final product = items[index];
-                return ProductCard(
-                  product: product,
-                  quantity: cart[product] ?? 0,
-                  onAdd: () => onAdd(product),
-                  onDecrease: () => onDecrease(product),
-                );
-              },
-            ),
-    );
+      appBar:AppBar(title:Text(urduMode.value?categoryUrdu[category]!:category)),
+      body:items.isEmpty?Center(child:Text(tr('No products available','کوئی پروڈکٹ دستیاب نہیں'))):
+        ListView.builder(padding:const EdgeInsets.all(16),itemCount:items.length,
+          itemBuilder:(context,i){
+            final p=items[i];
+            return ProductCard(product:p,quantity:cart[p]??0,
+              onAdd:()=>onAdd(p),onDecrease:()=>onDecrease(p));
+          }));
   }
 }
 
 class ProductCard extends StatelessWidget {
   final Product product;
   final int quantity;
-  final VoidCallback onAdd;
-  final VoidCallback onDecrease;
-
-  const ProductCard({
-    super.key,
-    required this.product,
-    required this.quantity,
-    required this.onAdd,
-    required this.onDecrease,
-  });
-
+  final VoidCallback onAdd,onDecrease;
+  const ProductCard({super.key,required this.product,required this.quantity,
+    required this.onAdd,required this.onDecrease});
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(15),
-      ),
-      child: Row(
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Image.network(
-              product.imageUrl,
-              height: 65,
-              width: 65,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => Container(
-                height: 65,
-                width: 65,
-                color: bgColor,
-                child: const Icon(
-                  Icons.image_not_supported,
-                  color: mutedColor,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  product.name,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  'Rs. ${product.price.toStringAsFixed(0)}',
-                  style: const TextStyle(color: primaryColor),
-                ),
-                if (quantity > 0)
-                  Text(
-                    'Selected: $quantity',
-                    style: const TextStyle(color: mutedColor),
-                  ),
-              ],
-            ),
-          ),
-          IconButton(
-            onPressed: onDecrease,
-            icon: const Icon(Icons.remove_circle_outline),
-          ),
-          Text('$quantity'),
-          IconButton(
-            onPressed: onAdd,
-            icon: const Icon(
-              Icons.add_circle,
-              color: primaryColor,
-            ),
-          ),
-        ],
-      ),
-    );
+    return Container(margin:const EdgeInsets.only(bottom:12),padding:const EdgeInsets.all(14),
+      decoration:BoxDecoration(color:cardColor,borderRadius:BorderRadius.circular(15)),
+      child:Row(children:[
+        ClipRRect(borderRadius:BorderRadius.circular(12),
+          child:Image.network(product.imageUrl,height:65,width:65,fit:BoxFit.cover,
+            errorBuilder:(_,__,___)=>Container(height:65,width:65,color:bgColor,
+              child:const Icon(Icons.image_not_supported,color:mutedColor)))),
+        const SizedBox(width:12),
+        Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text(productName(product.name),style:const TextStyle(fontWeight:FontWeight.bold)),
+          const SizedBox(height:5),
+          Text('Rs. ${product.price.toStringAsFixed(0)}',style:const TextStyle(color:primaryColor)),
+          if(quantity>0)Text('${tr('Selected','منتخب')}: $quantity',
+            style:const TextStyle(color:mutedColor))
+        ])),
+        IconButton(onPressed:onDecrease,icon:const Icon(Icons.remove_circle_outline)),
+        Text('$quantity'),
+        IconButton(onPressed:onAdd,icon:const Icon(Icons.add_circle,color:primaryColor))
+      ]));
   }
 }
-
-// CART
 
 class CartPage extends StatelessWidget {
-  final Map<Product, int> cart;
+  final Map<Product,int> cart;
   final double total;
-  final Function(Product) onAdd;
-  final Function(Product) onDecrease;
+  final Function(Product) onAdd,onDecrease;
   final VoidCallback onCheckout;
-
-  const CartPage({
-    super.key,
-    required this.cart,
-    required this.total,
-    required this.onAdd,
-    required this.onDecrease,
-    required this.onCheckout,
-  });
-
+  const CartPage({super.key,required this.cart,required this.total,
+    required this.onAdd,required this.onDecrease,required this.onCheckout});
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('My Cart')),
-      body: cart.isEmpty
-          ? const Center(child: Text('Your cart is empty'))
-          : Column(
-              children: [
-                Expanded(
-                  child: ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: cart.entries.map((entry) {
-                      return ProductCard(
-                        product: entry.key,
-                        quantity: entry.value,
-                        onAdd: () => onAdd(entry.key),
-                        onDecrease: () => onDecrease(entry.key),
-                      );
-                    }).toList(),
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  color: cardColor,
-                  child: Column(
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text('Total Amount'),
-                          Text(
-                            'Rs. ${total.toStringAsFixed(0)}',
-                            style: const TextStyle(
-                              color: primaryColor,
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 15),
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: onCheckout,
-                          child: const Text('Proceed to Checkout'),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-    );
+    return Scaffold(appBar:AppBar(title:Text(tr('My Cart','میرا کارٹ'))),
+      body:cart.isEmpty?Center(child:Text(tr('Your cart is empty','آپ کا کارٹ خالی ہے'))):
+      Column(children:[
+        Expanded(child:ListView(padding:const EdgeInsets.all(16),
+          children:cart.entries.map((e)=>ProductCard(product:e.key,quantity:e.value,
+            onAdd:()=>onAdd(e.key),onDecrease:()=>onDecrease(e.key))).toList())),
+        Container(padding:const EdgeInsets.all(20),color:cardColor,
+          child:Column(children:[
+            Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
+              Text(tr('Total Amount','کل رقم')),
+              Text('Rs. ${total.toStringAsFixed(0)}',
+                style:const TextStyle(color:primaryColor,fontSize:20,fontWeight:FontWeight.bold))
+            ]),
+            const SizedBox(height:15),
+            SizedBox(width:double.infinity,child:ElevatedButton(
+              onPressed:onCheckout,child:Text(tr('Proceed to Checkout','چیک آؤٹ کریں'))))
+          ]))
+      ]));
   }
 }
-
-// CHECKOUT
 
 class CheckoutPage extends StatefulWidget {
-  final Future<void> Function(String, String, String) onSubmit;
-
-  const CheckoutPage({super.key, required this.onSubmit});
-
+  final Future<void> Function(String,String,String) onSubmit;
+  const CheckoutPage({super.key,required this.onSubmit});
   @override
-  State<CheckoutPage> createState() => _CheckoutPageState();
+  State<CheckoutPage> createState()=>_CheckoutPageState();
 }
-
 class _CheckoutPageState extends State<CheckoutPage> {
-  final name = TextEditingController();
-  final phone = TextEditingController();
-  final address = TextEditingController();
-  bool submitting = false;
-
+  final name=TextEditingController(),phone=TextEditingController(),address=TextEditingController();
+  bool submitting=false;
   @override
-  void dispose() {
-    name.dispose();
-    phone.dispose();
-    address.dispose();
-    super.dispose();
-  }
-
-  Future<void> submitOrder() async {
-    if (name.text.trim().isEmpty ||
-        phone.text.trim().isEmpty ||
-        address.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please complete all fields')),
-      );
-      return;
+  void dispose(){name.dispose();phone.dispose();address.dispose();super.dispose();}
+  Future<void> submit() async {
+    if(name.text.trim().isEmpty||phone.text.trim().isEmpty||address.text.trim().isEmpty){
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content:Text(tr('Please complete all fields','تمام خانے پُر کریں'))));return;
     }
-
-    setState(() => submitting = true);
-
-    await widget.onSubmit(
-      name.text.trim(),
-      phone.text.trim(),
-      address.text.trim(),
-    );
-
-    if (mounted) setState(() => submitting = false);
-
-    if (mounted && Navigator.canPop(context)) {
-      Navigator.pop(context);
-    }
+    setState(()=>submitting=true);
+    await widget.onSubmit(name.text.trim(),phone.text.trim(),address.text.trim());
+    if(mounted)setState(()=>submitting=false);
+    if(mounted&&Navigator.canPop(context))Navigator.pop(context);
   }
-
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Checkout')),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          const Text(
-            'Customer Information',
-            style: TextStyle(fontSize: 20),
-          ),
-          const SizedBox(height: 20),
-          TextField(
-            controller: name,
-            decoration: const InputDecoration(labelText: 'Full Name'),
-          ),
-          const SizedBox(height: 15),
-          TextField(
-            controller: phone,
-            keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(labelText: 'Phone Number'),
-          ),
-          const SizedBox(height: 15),
-          TextField(
-            controller: address,
-            maxLines: 3,
-            decoration: const InputDecoration(
-              labelText: 'Delivery Address',
-            ),
-          ),
-          const SizedBox(height: 25),
-          ElevatedButton(
-            onPressed: submitting ? null : submitOrder,
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: submitting
-                  ? const CircularProgressIndicator()
-                  : const Text('Place Order'),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context)=>Scaffold(
+    appBar:AppBar(title:Text(tr('Checkout','چیک آؤٹ'))),
+    body:ListView(padding:const EdgeInsets.all(20),children:[
+      Text(tr('Customer Information','کسٹمر کی معلومات'),style:const TextStyle(fontSize:20)),
+      const SizedBox(height:20),
+      TextField(controller:name,decoration:InputDecoration(labelText:tr('Full Name','پورا نام'))),
+      const SizedBox(height:15),
+      TextField(controller:phone,keyboardType:TextInputType.phone,
+        decoration:InputDecoration(labelText:tr('Phone Number','فون نمبر'))),
+      const SizedBox(height:15),
+      TextField(controller:address,maxLines:3,
+        decoration:InputDecoration(labelText:tr('Delivery Address','ڈیلیوری کا پتہ'))),
+      const SizedBox(height:25),
+      ElevatedButton(onPressed:submitting?null:submit,
+        child:Padding(padding:const EdgeInsets.all(14),
+          child:submitting?const CircularProgressIndicator():
+            Text(tr('Place Order','آرڈر جمع کریں'))))
+    ]));
 }
-
-// REPAIR BOOKING
 
 class RepairPage extends StatefulWidget {
   const RepairPage({super.key});
-
   @override
-  State<RepairPage> createState() => _RepairPageState();
+  State<RepairPage> createState()=>_RepairPageState();
 }
-
 class _RepairPageState extends State<RepairPage> {
-  final name = TextEditingController();
-  final phone = TextEditingController();
-  final model = TextEditingController();
-  final issue = TextEditingController();
-
-  String serviceType = 'At Shop';
-  bool submitting = false;
-
+  final name=TextEditingController(),phone=TextEditingController(),
+    model=TextEditingController(),issue=TextEditingController();
+  String serviceType='At Shop';
+  bool submitting=false;
   @override
-  void dispose() {
-    name.dispose();
-    phone.dispose();
-    model.dispose();
-    issue.dispose();
-    super.dispose();
-  }
-
+  void dispose(){name.dispose();phone.dispose();model.dispose();issue.dispose();super.dispose();}
   Future<void> submitRepair() async {
-    if (name.text.trim().isEmpty ||
-        phone.text.trim().isEmpty ||
-        model.text.trim().isEmpty ||
-        issue.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please fill all fields')),
-      );
-      return;
+    if([name,phone,model,issue].any((c)=>c.text.trim().isEmpty)){
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content:Text(tr('Please fill all fields','تمام خانے پُر کریں'))));return;
     }
-
-    setState(() => submitting = true);
-
+    setState(()=>submitting=true);
     try {
       await FirebaseFirestore.instance.collection('repair_bookings').add({
-        'name': name.text.trim(),
-        'phone': phone.text.trim(),
-        'mobileModel': model.text.trim(),
-        'issue': issue.text.trim(),
-        'serviceType': serviceType,
-        'userId': FirebaseAuth.instance.currentUser?.uid ?? '',
-        'status': 'Pending',
-        'createdAt': FieldValue.serverTimestamp(),
+        'name':name.text.trim(),'phone':phone.text.trim(),
+        'mobileModel':model.text.trim(),'issue':issue.text.trim(),
+        'serviceType':serviceType,'userId':FirebaseAuth.instance.currentUser?.uid??'',
+        'status':'Pending','createdAt':FieldValue.serverTimestamp()
       });
-
-      if (!mounted) return;
-
-      name.clear();
-      phone.clear();
-      model.clear();
-      issue.clear();
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Repair booking submitted!')),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Booking failed: $e')),
-      );
-    } finally {
-      if (mounted) setState(() => submitting = false);
-    }
+      if(!mounted)return;
+      name.clear();phone.clear();model.clear();issue.clear();
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content:Text(tr('Repair booking submitted!','مرمت کی بکنگ جمع ہوگئی!'))));
+    } catch(e) {
+      if(!mounted)return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Booking failed: $e')));
+    } finally {if(mounted)setState(()=>submitting=false);}
   }
-
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Mobile Repair Booking')),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          TextField(
-            controller: name,
-            decoration: const InputDecoration(labelText: 'Customer Name'),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: phone,
-            keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(labelText: 'Phone Number'),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: model,
-            decoration: const InputDecoration(labelText: 'Mobile Model'),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: issue,
-            maxLines: 4,
-            decoration: const InputDecoration(
-              labelText: 'Describe Mobile Problem',
-            ),
-          ),
-          const SizedBox(height: 15),
-          const Text('Service Type'),
-          DropdownButton<String>(
-            value: serviceType,
-            isExpanded: true,
-            items: const [
-              DropdownMenuItem(
-                value: 'At Shop',
-                child: Text('At Shop'),
-              ),
-              DropdownMenuItem(
-                value: 'Home Delivery',
-                child: Text('Home Delivery'),
-              ),
-            ],
-            onChanged: (value) {
-              if (value != null) {
-                setState(() => serviceType = value);
-              }
-            },
-          ),
-          const SizedBox(height: 20),
-          ElevatedButton(
-            onPressed: submitting ? null : submitRepair,
-            child: submitting
-                ? const CircularProgressIndicator()
-                : const Text('Submit Repair Booking'),
-          ),
+  Widget build(BuildContext context)=>Scaffold(
+    appBar:AppBar(title:Text(tr('Mobile Repair Booking','موبائل مرمت کی بکنگ'))),
+    body:ListView(padding:const EdgeInsets.all(20),children:[
+      TextField(controller:name,decoration:InputDecoration(labelText:tr('Customer Name','کسٹمر کا نام'))),
+      const SizedBox(height:12),
+      TextField(controller:phone,keyboardType:TextInputType.phone,
+        decoration:InputDecoration(labelText:tr('Phone Number','فون نمبر'))),
+      const SizedBox(height:12),
+      TextField(controller:model,decoration:InputDecoration(labelText:tr('Mobile Model','موبائل ماڈل'))),
+      const SizedBox(height:12),
+      TextField(controller:issue,maxLines:4,
+        decoration:InputDecoration(labelText:tr('Describe Mobile Problem','موبائل کا مسئلہ بتائیں'))),
+      const SizedBox(height:15),
+      Text(tr('Service Type','سروس کی قسم')),
+      DropdownButton<String>(value:serviceType,isExpanded:true,
+        items:[
+          DropdownMenuItem(value:'At Shop',child:Text(tr('At Shop','دکان پر'))),
+          DropdownMenuItem(value:'Home Delivery',child:Text(tr('Home Delivery','گھر پر ڈیلیوری')))
         ],
-      ),
-    );
-  }
+        onChanged:(v){if(v!=null)setState(()=>serviceType=v);}),
+      const SizedBox(height:20),
+      ElevatedButton(onPressed:submitting?null:submitRepair,
+        child:submitting?const CircularProgressIndicator():
+          Text(tr('Submit Repair Booking','مرمت کی بکنگ جمع کریں')))
+    ]));
 }
-
-// PUBG UC SERVICE
 
 class UCPage extends StatefulWidget {
   const UCPage({super.key});
-
   @override
-  State<UCPage> createState() => _UCPageState();
+  State<UCPage> createState()=>_UCPageState();
 }
-
 class _UCPageState extends State<UCPage> {
-  final playerId = TextEditingController();
-  final playerName = TextEditingController();
-  final phone = TextEditingController();
-
-  final ImagePicker picker = ImagePicker();
-
-  String selectedPackage = '60 UC';
+  final playerId=TextEditingController(),playerName=TextEditingController(),phone=TextEditingController();
+  final picker=ImagePicker();
+  String selectedPackage='60 UC';
   File? selectedImage;
-  bool submitting = false;
-
-  final List<String> packages = [
-    '60 UC',
-    '325 UC',
-    '660 UC',
-    '1800 UC',
-    '3850 UC',
-    '8100 UC',
-  ];
-
+  bool submitting=false;
+  final packages=['60 UC','325 UC','660 UC','1800 UC','3850 UC','8100 UC'];
   @override
-  void dispose() {
-    playerId.dispose();
-    playerName.dispose();
-    phone.dispose();
-    super.dispose();
-  }
-
+  void dispose(){playerId.dispose();playerName.dispose();phone.dispose();super.dispose();}
   Future<void> pickImage(ImageSource source) async {
     try {
-      final XFile? image = await picker.pickImage(
-        source: source,
-        imageQuality: 75,
-      );
-
-      if (image != null && mounted) {
-        setState(() => selectedImage = File(image.path));
-      }
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Image selection failed: $e')),
-      );
+      final image=await picker.pickImage(source:source,imageQuality:75);
+      if(image!=null&&mounted)setState(()=>selectedImage=File(image.path));
+    } catch(e) {
+      if(!mounted)return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Image selection failed: $e')));
     }
   }
-
   void showImageOptions() {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: cardColor,
-      builder: (context) {
-        return SafeArea(
-          child: Wrap(
-            children: [
-              ListTile(
-                leading: const Icon(
-                  Icons.camera_alt,
-                  color: primaryColor,
-                ),
-                title: const Text('Camera'),
-                onTap: () {
-                  Navigator.pop(context);
-                  pickImage(ImageSource.camera);
-                },
-              ),
-              ListTile(
-                leading: const Icon(
-                  Icons.photo_library,
-                  color: primaryColor,
-                ),
-                title: const Text('Gallery'),
-                onTap: () {
-                  Navigator.pop(context);
-                  pickImage(ImageSource.gallery);
-                },
-              ),
-            ],
-          ),
-        );
-      },
-    );
+    showModalBottomSheet(context:context,backgroundColor:cardColor,builder:(context)=>SafeArea(
+      child:Wrap(children:[
+        ListTile(leading:const Icon(Icons.camera_alt,color:primaryColor),
+          title:Text(tr('Camera','کیمرہ')),onTap:(){Navigator.pop(context);pickImage(ImageSource.camera);}),
+        ListTile(leading:const Icon(Icons.photo_library,color:primaryColor),
+          title:Text(tr('Gallery','گیلری')),onTap:(){Navigator.pop(context);pickImage(ImageSource.gallery);})
+      ])));
   }
-
   Future<void> submitUCOrder() async {
-    if (playerId.text.trim().isEmpty ||
-        playerName.text.trim().isEmpty ||
-        phone.text.trim().isEmpty ||
-        selectedImage == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please complete all fields and attach a picture'),
-        ),
-      );
-      return;
+    if(playerId.text.trim().isEmpty||playerName.text.trim().isEmpty||
+      phone.text.trim().isEmpty||selectedImage==null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content:Text(tr('Please complete all fields and attach a picture',
+          'تمام خانے پُر کریں اور تصویر لگائیں'))));return;
     }
-
-    setState(() => submitting = true);
-
+    setState(()=>submitting=true);
     try {
-      final orderRef = FirebaseDatabase.instance
-          .ref()
-          .child('pubg_uc_orders')
-          .push();
-
-      final imageRef = FirebaseStorage.instance
-          .ref()
-          .child('pubg_uc_images')
-          .child('${orderRef.key}.jpg');
-
+      final orderRef=FirebaseDatabase.instance.ref().child('pubg_uc_orders').push();
+      final imageRef=FirebaseStorage.instance.ref().child('pubg_uc_images').child('${orderRef.key}.jpg');
       await imageRef.putFile(selectedImage!);
-      final imageUrl = await imageRef.getDownloadURL();
-
+      final imageUrl=await imageRef.getDownloadURL();
       await orderRef.set({
-        'playerId': playerId.text.trim(),
-        'playerName': playerName.text.trim(),
-        'phone': phone.text.trim(),
-        'package': selectedPackage,
-        'imageUrl': imageUrl,
-        'userId': FirebaseAuth.instance.currentUser?.uid ?? '',
-        'status': 'Pending',
-        'createdAt': ServerValue.timestamp,
+        'playerId':playerId.text.trim(),'playerName':playerName.text.trim(),
+        'phone':phone.text.trim(),'package':selectedPackage,'imageUrl':imageUrl,
+        'userId':FirebaseAuth.instance.currentUser?.uid??'',
+        'status':'Pending','createdAt':ServerValue.timestamp
       });
-
-      if (!mounted) return;
-
-      playerId.clear();
-      playerName.clear();
-      phone.clear();
-
-      setState(() {
-        selectedImage = null;
-        selectedPackage = '60 UC';
-      });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('PUBG UC order submitted successfully!'),
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('UC order failed: $e')),
-      );
-    } finally {
-      if (mounted) setState(() => submitting = false);
-    }
+      if(!mounted)return;
+      playerId.clear();playerName.clear();phone.clear();
+      setState(()=>{selectedImage=null,selectedPackage='60 UC'});
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content:Text(tr('PUBG UC order submitted successfully!','پب جی یو سی آرڈر جمع ہوگیا!'))));
+    } catch(e) {
+      if(!mounted)return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('UC order failed: $e')));
+    } finally {if(mounted)setState(()=>submitting=false);}
   }
-
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('PUBG UC Order')),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          const Icon(
-            Icons.sports_esports,
-            color: primaryColor,
-            size: 65,
-          ),
-          const SizedBox(height: 15),
-          const Text(
-            'PUBG UC Top Up',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 23,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 20),
-          TextField(
-            controller: playerId,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: 'PUBG Player ID',
-              prefixIcon: Icon(Icons.numbers),
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: playerName,
-            decoration: const InputDecoration(
-              labelText: 'Player Name',
-              prefixIcon: Icon(Icons.person),
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: phone,
-            keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(
-              labelText: 'Mobile Number',
-              prefixIcon: Icon(Icons.phone),
-            ),
-          ),
-          const SizedBox(height: 18),
-          const Text(
-            'Select UC Package',
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
-          DropdownButtonFormField<String>(
-            value: selectedPackage,
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.shopping_bag),
-            ),
-            items: packages.map((item) {
-              return DropdownMenuItem(
-                value: item,
-                child: Text(item),
-              );
-            }).toList(),
-            onChanged: (value) {
-              if (value != null) {
-                setState(() => selectedPackage = value);
-              }
-            },
-          ),
-          const SizedBox(height: 20),
-          const Text(
-            'Attach Payment / Order Picture',
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 10),
-          GestureDetector(
-            onTap: showImageOptions,
-            child: Container(
-              height: 160,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: cardColor,
-                borderRadius: BorderRadius.circular(15),
-                border: Border.all(color: primaryColor),
-              ),
-              child: selectedImage == null
-                  ? const Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.add_a_photo,
-                          color: primaryColor,
-                          size: 40,
-                        ),
-                        SizedBox(height: 8),
-                        Text('Choose Camera or Gallery'),
-                      ],
-                    )
-                  : ClipRRect(
-                      borderRadius: BorderRadius.circular(15),
-                      child: Image.file(
-                        selectedImage!,
-                        fit: BoxFit.contain,
-                      ),
-                    ),
-            ),
-          ),
-          const SizedBox(height: 25),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: submitting ? null : submitUCOrder,
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: submitting
-                    ? const CircularProgressIndicator()
-                    : const Text('Submit UC Order'),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context)=>Scaffold(
+    appBar:AppBar(title:Text(tr('PUBG UC Order','پب جی یو سی آرڈر'))),
+    body:ListView(padding:const EdgeInsets.all(20),children:[
+      const Icon(Icons.sports_esports,color:primaryColor,size:65),
+      const SizedBox(height:15),
+      Text(tr('PUBG UC Top Up','پب جی یو سی ٹاپ اپ'),textAlign:TextAlign.center,
+        style:const TextStyle(fontSize:23,fontWeight:FontWeight.bold)),
+      const SizedBox(height:20),
+      TextField(controller:playerId,keyboardType:TextInputType.number,
+        decoration:InputDecoration(labelText:tr('PUBG Player ID','پب جی پلیئر آئی ڈی'),
+          prefixIcon:const Icon(Icons.numbers))),
+      const SizedBox(height:12),
+      TextField(controller:playerName,decoration:InputDecoration(
+        labelText:tr('Player Name','پلیئر کا نام'),prefixIcon:const Icon(Icons.person))),
+      const SizedBox(height:12),
+      TextField(controller:phone,keyboardType:TextInputType.phone,
+        decoration:InputDecoration(labelText:tr('Mobile Number','موبائل نمبر'),
+          prefixIcon:const Icon(Icons.phone))),
+      const SizedBox(height:18),
+      Text(tr('Select UC Package','یو سی پیکج منتخب کریں'),
+        style:const TextStyle(fontWeight:FontWeight.bold)),
+      const SizedBox(height:8),
+      DropdownButtonFormField<String>(value:selectedPackage,
+        decoration:const InputDecoration(prefixIcon:Icon(Icons.shopping_bag)),
+        items:packages.map((p)=>DropdownMenuItem(value:p,child:Text(p))).toList(),
+        onChanged:(v){if(v!=null)setState(()=>selectedPackage=v);}),
+      const SizedBox(height:20),
+      Text(tr('Attach Payment / Order Picture','ادائیگی / آرڈر کی تصویر لگائیں'),
+        style:const TextStyle(fontWeight:FontWeight.bold)),
+      const SizedBox(height:10),
+      GestureDetector(onTap:showImageOptions,
+        child:Container(height:160,width:double.infinity,
+          decoration:BoxDecoration(color:cardColor,borderRadius:BorderRadius.circular(15),
+            border:Border.all(color:primaryColor)),
+          child:selectedImage==null?Column(mainAxisAlignment:MainAxisAlignment.center,children:[
+            const Icon(Icons.add_a_photo,color:primaryColor,size:40),
+            const SizedBox(height:8),
+            Text(tr('Choose Camera or Gallery','کیمرہ یا گیلری منتخب کریں'))
+          ]):ClipRRect(borderRadius:BorderRadius.circular(15),
+            child:Image.file(selectedImage!,fit:BoxFit.contain)))),
+      const SizedBox(height:25),
+      SizedBox(width:double.infinity,child:ElevatedButton(
+        onPressed:submitting?null:submitUCOrder,
+        child:Padding(padding:const EdgeInsets.all(14),
+          child:submitting?const CircularProgressIndicator():
+            Text(tr('Submit UC Order','یو سی آرڈر جمع کریں'))))
+      )
+    ]));
 }
-
-// ORDERS
 
 class OrdersPage extends StatelessWidget {
   const OrdersPage({super.key});
-
   @override
   Widget build(BuildContext context) {
-    final userId = FirebaseAuth.instance.currentUser?.uid;
-
-    return Scaffold(
-      appBar: AppBar(title: const Text('My Orders')),
-      body: StreamBuilder<QuerySnapshot>(
-        stream: FirebaseFirestore.instance
-            .collection('orders')
-            .where('userId', isEqualTo: userId)
-            .orderBy('createdAt', descending: true)
-            .limit(50)
-            .snapshots(),
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return const Center(
-              child: Text('Unable to load orders'),
-            );
-          }
-
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-            return const Center(child: Text('No orders found'));
-          }
-
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: snapshot.data!.docs.map((doc) {
-              final data = doc.data() as Map<String, dynamic>;
-
-              return Card(
-                color: cardColor,
-                child: ListTile(
-                  leading: const Icon(
-                    Icons.shopping_bag,
-                    color: primaryColor,
-                  ),
-                  title: Text(data['customerName'] ?? 'Customer'),
-                  subtitle: Text(
-                    'Phone: ${data['phone'] ?? ''}\n'
-                    'Status: ${data['status'] ?? 'Pending'}',
-                  ),
-                  trailing: Text(
-                    'Rs. ${data['total'] ?? 0}',
-                    style: const TextStyle(color: primaryColor),
-                  ),
-                  isThreeLine: true,
-                ),
-              );
-            }).toList(),
-          );
-        },
-      ),
-    );
+    final userId=FirebaseAuth.instance.currentUser?.uid;
+    return Scaffold(appBar:AppBar(title:Text(tr('My Orders','میرے آرڈرز'))),
+      body:StreamBuilder<QuerySnapshot>(
+        stream:FirebaseFirestore.instance.collection('orders')
+          .where('userId',isEqualTo:userId).orderBy('createdAt',descending:true)
+          .limit(50).snapshots(),
+        builder:(context,snapshot){
+          if(snapshot.hasError)return Center(child:Text(tr('Unable to load orders','آرڈرز لوڈ نہیں ہو سکے')));
+          if(snapshot.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());
+          if(!snapshot.hasData||snapshot.data!.docs.isEmpty)
+            return Center(child:Text(tr('No orders found','کوئی آرڈر نہیں ملا')));
+          return ListView(padding:const EdgeInsets.all(16),
+            children:snapshot.data!.docs.map((doc){
+              final data=doc.data() as Map<String,dynamic>;
+              return Card(color:cardColor,child:ListTile(
+                leading:const Icon(Icons.shopping_bag,color:primaryColor),
+                title:Text(data['customerName']??'Customer'),
+                subtitle:Text('${tr('Phone','فون')}: ${data['phone']??''}\n'
+                  '${tr('Status','حیثیت')}: ${data['status']??'Pending'}'),
+                trailing:Text('Rs. ${data['total']??0}',
+                  style:const TextStyle(color:primaryColor)),
+                isThreeLine:true));
+            }).toList());
+        }));
   }
 }
 
-// CUSTOMER SUPPORT
-
 class SupportPage extends StatelessWidget {
   const SupportPage({super.key});
-
   Future<void> openWhatsApp() async {
-    final uri = Uri.parse('https://wa.me/923370335444');
-
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(
-        uri,
-        mode: LaunchMode.externalApplication,
-      );
+    final uri=Uri.parse('https://wa.me/923370335444');
+    if(await canLaunchUrl(uri)) {
+      await launchUrl(uri,mode:LaunchMode.externalApplication);
     }
   }
-
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Customer Support')),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(25),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(
-                Icons.support_agent,
-                size: 85,
-                color: primaryColor,
-              ),
-              const SizedBox(height: 20),
-              const Text(
-                'How can we help you?',
-                style: TextStyle(
-                  fontSize: 23,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 10),
-              const Text(
-                'Contact our support team for assistance.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: mutedColor),
-              ),
-              const SizedBox(height: 25),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: openWhatsApp,
-                  icon: const Icon(Icons.chat),
-                  label: const Text('Chat on WhatsApp'),
-                ),
-              ),
-              const SizedBox(height: 15),
-              const Text(
-                'WhatsApp: 03370335444',
-                style: TextStyle(color: primaryColor),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+  Widget build(BuildContext context)=>Scaffold(
+    appBar:AppBar(title:Text(tr('Customer Support','کسٹمر سپورٹ'))),
+    body:Center(child:Padding(padding:const EdgeInsets.all(25),
+      child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
+        const Icon(Icons.support_agent,size:85,color:primaryColor),
+        const SizedBox(height:20),
+        Text(tr('How can we help you?','ہم آپ کی کیا مدد کر سکتے ہیں؟'),
+          style:const TextStyle(fontSize:23,fontWeight:FontWeight.bold)),
+        const SizedBox(height:10),
+        Text(tr('Contact our support team for assistance.',
+          'مدد کے لیے ہماری سپورٹ ٹیم سے رابطہ کریں۔'),
+          textAlign:TextAlign.center,style:const TextStyle(color:mutedColor)),
+        const SizedBox(height:25),
+        SizedBox(width:double.infinity,child:ElevatedButton.icon(
+          onPressed:openWhatsApp,icon:const Icon(Icons.chat),
+          label:Text(tr('Chat on WhatsApp','واٹس ایپ پر رابطہ کریں')))),
+        const SizedBox(height:15),
+        const Text('WhatsApp: 03370335444',style:TextStyle(color:primaryColor))
+      ]))));
   }
 }
