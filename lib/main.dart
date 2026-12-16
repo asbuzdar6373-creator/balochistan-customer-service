@@ -859,5 +859,5 @@ class SupportPage extends StatelessWidget {
         const SizedBox(height:15),
         const Text('WhatsApp: 03370335444',
             style: TextStyle(color: primaryColor))
-      ])));
+      ]))));
 } 
