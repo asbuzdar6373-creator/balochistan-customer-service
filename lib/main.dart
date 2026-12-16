@@ -857,7 +857,6 @@ class SupportPage extends StatelessWidget {
           onPressed:openWhatsApp,icon:const Icon(Icons.chat),
           label:Text(tr('Chat on WhatsApp','واٹس ایپ پر رابطہ کریں')))),
         const SizedBox(height:15),
-       
         const Text('WhatsApp: 03370335444',
             style: TextStyle(color: primaryColor))
       ])));
