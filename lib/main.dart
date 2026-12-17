@@ -525,57 +525,121 @@ class _LoginPageState extends State<LoginPage> {
 }
 
 // ADMIN DASHBOARD
-
 class AdminDashboard extends StatelessWidget {
   const AdminDashboard({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(tr('Admin Panel', 'ایڈمن پینل')),
-        actions: [
-          IconButton(
-            onPressed: () => FirebaseAuth.instance.signOut(),
-            icon: const Icon(Icons.logout, color: primaryColor),
-            tooltip: tr('Logout', 'لاگ آؤٹ'),
-          ),
-        ],
-      ),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(
-              Icons.admin_panel_settings,
-              color: primaryColor,
-              size: 85,
-            ),
-            const SizedBox(height: 20),
-            Text(
-              tr('Welcome Admin', 'ایڈمن خوش آمدید'),
-              style: const TextStyle(
-                fontSize: 25,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              FirebaseAuth.instance.currentUser?.email ?? '',
-              style: const TextStyle(color: mutedColor),
-            ),
-            const SizedBox(height: 25),
-            ElevatedButton.icon(
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(tr('Admin Panel', 'ایڈمن پینل')),
+          actions: [
+            IconButton(
               onPressed: () => FirebaseAuth.instance.signOut(),
-              icon: const Icon(Icons.logout),
-              label: Text(tr('Logout', 'لاگ آؤٹ')),
+              icon: const Icon(Icons.logout, color: primaryColor),
+              tooltip: tr('Logout', 'لاگ آؤٹ'),
             ),
+          ],
+          bottom: TabBar(
+            tabs: [
+              Tab(text: tr('Shop Orders', 'دکان کے آرڈرز'), icon: const Icon(Icons.shopping_bag_outlined)),
+              Tab(text: tr('Repair Bookings', 'مرمت کی بکنگ'), icon: const Icon(Icons.build_outlined)),
+            ],
+          ),
+        ),
+        body: const TabBarView(
+          children: [
+            AdminRecordsTab(collection: 'orders', repair: false),
+            AdminRecordsTab(collection: 'repair_bookings', repair: true),
           ],
         ),
       ),
     );
   }
 }
+
+class AdminRecordsTab extends StatelessWidget {
+  final String collection;
+  final bool repair;
+  const AdminRecordsTab({super.key, required this.collection, required this.repair});
+
+  Future<void> updateStatus(String id, String status) {
+    return FirebaseFirestore.instance.collection(collection).doc(id).update({'status': status});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance.collection(collection).orderBy('createdAt', descending: true).limit(100).snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Center(child: Text(tr('Unable to load records. Check Firestore rules.', 'ریکارڈ لوڈ نہیں ہو سکا۔ فائر اسٹور رولز چیک کریں۔')));
+        }
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final docs = snapshot.data?.docs ?? [];
+        if (docs.isEmpty) {
+          return Center(child: Text(repair ? tr('No repair bookings yet', 'ابھی کوئی مرمت بکنگ نہیں') : tr('No shop orders yet', 'ابھی کوئی آرڈر نہیں')));
+        }
+        return ListView.builder(
+          padding: const EdgeInsets.all(12),
+          itemCount: docs.length,
+          itemBuilder: (context, index) {
+            final doc = docs[index];
+            final data = doc.data();
+            final status = (data['status'] ?? 'Pending').toString();
+            final title = repair ? (data['name'] ?? 'Customer').toString() : (data['customerName'] ?? 'Customer').toString();
+            final details = repair
+                ? '${data['phone'] ?? ''} • ${data['mobileModel'] ?? ''}\n${data['issue'] ?? ''}\n${data['serviceType'] ?? ''}'
+                : '${data['phone'] ?? ''} • Rs. ${data['total'] ?? 0}\n${data['deliveryType'] ?? 'Not specified'} • ${data['paymentMethod'] ?? 'Not specified'}\n${data['address'] ?? ''}';
+            return Card(
+              color: cardColor,
+              margin: const EdgeInsets.only(bottom: 10),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
+                      PopupMenuButton<String>(
+                        initialValue: status,
+                        onSelected: (value) async {
+                          try {
+                            await updateStatus(doc.id, value);
+                          } catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Status update failed: $e')));
+                            }
+                          }
+                        },
+                        itemBuilder: (_) => ['Pending', 'Confirmed', 'Processing', 'Ready', 'Completed', 'Cancelled']
+                            .map((v) => PopupMenuItem(value: v, child: Text(v))).toList(),
+                        child: Chip(label: Text(status), backgroundColor: primaryColor.withOpacity(0.15)),
+                      ),
+                    ]),
+                    const SizedBox(height: 6),
+                    Text(details, style: const TextStyle(color: mutedColor)),
+                    if (!repair && data['items'] is List)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text((data['items'] as List).map((item) => '${item['product']} x${item['quantity']}').join(', ')),
+                      ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+// CUSTOMER MAIN SCREEN
 
 // CUSTOMER MAIN SCREEN
 
@@ -612,6 +676,8 @@ class _MainScreenState extends State<MainScreen> {
     String name,
     String phone,
     String address,
+    String deliveryType,
+    String paymentMethod,
   ) async {
     if (cart.isEmpty) return;
 
@@ -629,6 +695,8 @@ class _MainScreenState extends State<MainScreen> {
         'customerName': name,
         'phone': phone,
         'address': address,
+        'deliveryType': deliveryType,
+        'paymentMethod': paymentMethod,
         'email': user?.email ?? '',
         'userId': user?.uid ?? '',
         'items': items,
@@ -1222,7 +1290,7 @@ class CartPage extends StatelessWidget {
 // CHECKOUT PAGE
 
 class CheckoutPage extends StatefulWidget {
-  final Future<void> Function(String, String, String) onSubmit;
+  final Future<void> Function(String, String, String, String, String) onSubmit;
 
   const CheckoutPage({super.key, required this.onSubmit});
 
@@ -1235,6 +1303,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
   final phone = TextEditingController();
   final address = TextEditingController();
 
+  String deliveryType = 'Shop Pickup';
+  String paymentMethod = 'Cash at Shop';
   bool submitting = false;
 
   @override
@@ -1248,7 +1318,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
   Future<void> submit() async {
     if (name.text.trim().isEmpty ||
         phone.text.trim().isEmpty ||
-        address.text.trim().isEmpty) {
+        (deliveryType == 'Home Delivery' && address.text.trim().isEmpty)) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(tr('Please complete all fields', 'تمام خانے پُر کریں')),
@@ -1263,6 +1333,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
       name.text.trim(),
       phone.text.trim(),
       address.text.trim(),
+      deliveryType,
+      paymentMethod,
     );
 
     if (mounted) setState(() => submitting = false);
@@ -1298,12 +1370,37 @@ class _CheckoutPageState extends State<CheckoutPage> {
               ),
             ),
             const SizedBox(height: 15),
-            TextField(
-              controller: address,
-              maxLines: 3,
-              decoration: InputDecoration(
-                labelText: tr('Delivery Address', 'ڈیلیوری کا پتہ'),
+            Text(tr('Delivery Option', 'ڈیلیوری کا طریقہ'), style: const TextStyle(fontWeight: FontWeight.bold)),
+            DropdownButtonFormField<String>(
+              value: deliveryType,
+              decoration: InputDecoration(labelText: tr('Choose pickup or delivery', 'پک اپ یا ڈیلیوری منتخب کریں')),
+              items: [
+                DropdownMenuItem(value: 'Shop Pickup', child: Text(tr('Shop Pickup', 'دکان سے وصول کریں'))),
+                DropdownMenuItem(value: 'Home Delivery', child: Text(tr('Home Delivery', 'گھر پر ڈیلیوری'))),
+              ],
+              onChanged: (value) { if (value != null) setState(() => deliveryType = value); },
+            ),
+            const SizedBox(height: 15),
+            if (deliveryType == 'Home Delivery') ...[
+              TextField(
+                controller: address,
+                maxLines: 3,
+                decoration: InputDecoration(labelText: tr('Full Delivery Address', 'مکمل ڈیلیوری پتہ')),
               ),
+              const SizedBox(height: 15),
+            ],
+            Text(tr('Payment Method', 'ادائیگی کا طریقہ'), style: const TextStyle(fontWeight: FontWeight.bold)),
+            DropdownButtonFormField<String>(
+              value: paymentMethod,
+              decoration: InputDecoration(labelText: tr('Choose payment method', 'ادائیگی منتخب کریں')),
+              items: [
+                DropdownMenuItem(value: 'Cash on Delivery', child: Text(tr('Cash on Delivery', 'ڈیلیوری پر نقد'))),
+                DropdownMenuItem(value: 'Cash at Shop', child: Text(tr('Cash at Shop', 'دکان پر نقد'))),
+                DropdownMenuItem(value: 'Easypaisa', child: const Text('Easypaisa')),
+                DropdownMenuItem(value: 'JazzCash', child: const Text('JazzCash')),
+                DropdownMenuItem(value: 'Bank Transfer', child: Text(tr('Bank Transfer', 'بینک ٹرانسفر'))),
+              ],
+              onChanged: (value) { if (value != null) setState(() => paymentMethod = value); },
             ),
             const SizedBox(height: 25),
             ElevatedButton(
