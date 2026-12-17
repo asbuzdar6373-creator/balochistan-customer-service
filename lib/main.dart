@@ -41,6 +41,12 @@ class Product {
   final String name, category, imageUrl;
   final double price;
   const Product(this.name, this.category, this.price, this.imageUrl);
+
+  @override
+  bool operator ==(Object other) => other is Product && other.name == name && other.category == category;
+
+  @override
+  int get hashCode => Object.hash(name, category);
 }
 
 const chargerPhoto = 'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=500';
@@ -1279,7 +1285,25 @@ class HomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance.collection('products').snapshots(),
+      builder: (context, snapshot) {
+        final docs = snapshot.data?.docs ?? [];
+        final liveProducts = docs.isEmpty
+            ? products
+            : docs.map((doc) {
+                final d = doc.data();
+                final images = d['imageUrls'];
+                final imageUrl = (d['imageUrl'] ?? (images is List && images.isNotEmpty ? images.first : '')).toString();
+                return Product(
+                  (d['name'] ?? '').toString(),
+                  (d['category'] ?? '').toString(),
+                  (d['price'] as num?)?.toDouble() ?? 0,
+                  imageUrl,
+                );
+              }).where((p) => p.name.isNotEmpty && p.category.isNotEmpty).toList();
+        final visibleProducts = liveProducts;
+        return SafeArea(
       child: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(
@@ -1415,7 +1439,7 @@ class HomePage extends StatelessWidget {
             sliver: SliverGrid(
               delegate: SliverChildBuilderDelegate(
                 (context, i) {
-                  final p = products[i];
+                  final p = visibleProducts[i];
                   final q = cart[p] ?? 0;
 
                   return Container(
@@ -1500,7 +1524,7 @@ class HomePage extends StatelessWidget {
                     ),
                   );
                 },
-                childCount: products.length,
+                childCount: visibleProducts.length,
               ),
               gridDelegate:
                   const SliverGridDelegateWithFixedCrossAxisCount(
@@ -1514,6 +1538,8 @@ class HomePage extends StatelessWidget {
           const SliverToBoxAdapter(child: SizedBox(height: 25)),
         ],
       ),
+    );
+      },
     );
   }
 }
@@ -1552,11 +1578,28 @@ class CategoryPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final items = products.where((p) => p.category == category).toList();
-    final title = urduMode.value ? (categoryUrdu[category] ?? category) : category;
-    final selectedCount = items.fold<int>(0, (sum, p) => sum + (cart[p] ?? 0));
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance.collection('products').snapshots(),
+      builder: (context, snapshot) {
+        final docs = snapshot.data?.docs ?? [];
+        final sourceProducts = docs.isEmpty
+            ? products
+            : docs.map((doc) {
+                final d = doc.data();
+                final images = d['imageUrls'];
+                final imageUrl = (d['imageUrl'] ?? (images is List && images.isNotEmpty ? images.first : '')).toString();
+                return Product(
+                  (d['name'] ?? '').toString(),
+                  (d['category'] ?? '').toString(),
+                  (d['price'] as num?)?.toDouble() ?? 0,
+                  imageUrl,
+                );
+              }).where((p) => p.name.isNotEmpty && p.category.isNotEmpty).toList();
+        final items = sourceProducts.where((p) => p.category == category).toList();
+        final title = urduMode.value ? (categoryUrdu[category] ?? category) : category;
+        final selectedCount = items.fold<int>(0, (sum, p) => sum + (cart[p] ?? 0));
 
-    return Scaffold(
+        return Scaffold(
       appBar: AppBar(
         title: Text(title),
         actions: [
@@ -1727,6 +1770,8 @@ class CategoryPage extends StatelessWidget {
                 ),
               ],
             ),
+        );
+      },
     );
   }
 }
