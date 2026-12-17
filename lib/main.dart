@@ -623,7 +623,7 @@ class _AdminCatalogTabState extends State<AdminCatalogTab> {
   Future<String?> uploadOne(ImageSource source, String folder) async {
     final file = await ImagePicker().pickImage(source: source, imageQuality: 82, maxWidth: 1600);
     if (file == null) return null;
-    final ref = storage.ref().child('catalog/$folder/\${DateTime.now().microsecondsSinceEpoch}_\${file.name}');
+    final ref = storage.ref().child('catalog/$folder/${DateTime.now().microsecondsSinceEpoch}_${file.name}');
     await ref.putFile(File(file.path));
     return ref.getDownloadURL();
   }
@@ -632,7 +632,7 @@ class _AdminCatalogTabState extends State<AdminCatalogTab> {
     final files = await ImagePicker().pickMultiImage(imageQuality: 82, maxWidth: 1600);
     final result = <String>[...old];
     for (final file in files) {
-      final ref = storage.ref().child('catalog/products/\${DateTime.now().microsecondsSinceEpoch}_\${file.name}');
+      final ref = storage.ref().child('catalog/products/${DateTime.now().microsecondsSinceEpoch}_${file.name}');
       await ref.putFile(File(file.path));
       result.add(await ref.getDownloadURL());
     }
@@ -723,7 +723,7 @@ class _AdminCatalogTabState extends State<AdminCatalogTab> {
         return Card(color: cardColor, child: ListTile(
           leading: img.isEmpty ? const CircleAvatar(child: Icon(Icons.inventory_2)) : CircleAvatar(backgroundImage: NetworkImage(img)),
           title: Text(x['name']?.toString() ?? ''),
-          subtitle: Text('Rs. \${x['price'] ?? 0} • \${x['category'] ?? ''} • \${(x['available'] ?? true) ? tr('Available', 'دستیاب') : tr('Out of stock', 'اسٹاک ختم')}'),
+          subtitle: Text('Rs. ${x['price'] ?? 0} • ${x['category'] ?? ''} • ${(x['available'] ?? true) ? tr('Available', 'دستیاب') : tr('Out of stock', 'اسٹاک ختم')}'),
           trailing: Wrap(children: [
             IconButton(onPressed: () => productDialog(doc), icon: const Icon(Icons.edit_outlined)),
             IconButton(onPressed: () => db.collection('products').doc(doc.id).delete(), icon: const Icon(Icons.delete_outline, color: Colors.red)),
