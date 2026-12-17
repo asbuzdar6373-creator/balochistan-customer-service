@@ -21,10 +21,11 @@ Future<void> main() async {
   runApp(const BalochistanApp());
 }
 
-const bgColor = Color(0xFF0B1120);
-const cardColor = Color(0xFF172337);
-const primaryColor = Color(0xFF16C7A0);
-const mutedColor = Color(0xFF9BAAC0);
+const bgColor = Color(0xFFF4F7FC);
+const cardColor = Color(0xFFFFFFFF);
+const primaryColor = Color(0xFF0756B8);
+const mutedColor = Color(0xFF64748B);
+const accentColor = Color(0xFF13B8A6);
 
 const Map<String, double> defaultUCPrices = {
   '60 UC': 150,
@@ -153,33 +154,65 @@ class BalochistanApp extends StatelessWidget {
           debugShowCheckedModeBanner: false,
           title: 'Balochistan Customer Service',
           theme: ThemeData(
-            brightness: Brightness.dark,
+            brightness: Brightness.light,
             scaffoldBackgroundColor: bgColor,
             primaryColor: primaryColor,
-            colorScheme: const ColorScheme.dark(
+            colorScheme: const ColorScheme.light(
               primary: primaryColor,
+              secondary: accentColor,
               surface: cardColor,
+              onSurface: Color(0xFF172033),
             ),
             appBarTheme: const AppBarTheme(
-              backgroundColor: bgColor,
+              backgroundColor: primaryColor,
               foregroundColor: Colors.white,
               elevation: 0,
+              centerTitle: false,
             ),
             cardColor: cardColor,
+            dividerColor: Color(0xFFE4EAF3),
+            textTheme: ThemeData.light().textTheme.apply(
+              bodyColor: Color(0xFF172033),
+              displayColor: Color(0xFF172033),
+            ),
+            elevatedButtonTheme: ElevatedButtonThemeData(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: primaryColor,
+                foregroundColor: Colors.white,
+                minimumSize: const Size(48, 50),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+            ),
             inputDecorationTheme: InputDecorationTheme(
               filled: true,
-              fillColor: cardColor,
+              fillColor: const Color(0xFFF1F5FB),
               hintStyle: const TextStyle(color: mutedColor),
+              labelStyle: const TextStyle(color: Color(0xFF475569)),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none,
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: Color(0xFFDCE5F0)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: Color(0xFFDCE5F0)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: primaryColor, width: 1.5),
               ),
             ),
             useMaterial3: true,
           ),
           builder: (context, child) => Directionality(
             textDirection: urdu ? TextDirection.rtl : TextDirection.ltr,
-            child: child!,
+            child: DefaultTextStyle.merge(
+              style: const TextStyle(
+                fontFamilyFallback: ['Noto Nastaliq Urdu', 'Noto Naskh Arabic', 'Arial'],
+              ),
+              child: child!,
+            ),
           ),
           home: const AuthGate(),
         );
