@@ -742,7 +742,7 @@ class _AdminCatalogTabState extends State<AdminCatalogTab> {
             IconButton(onPressed: () => productDialog(doc), icon: const Icon(Icons.edit_outlined)),
             IconButton(onPressed: () => db.collection('products').doc(doc.id).delete(), icon: const Icon(Icons.delete_outline, color: Colors.red)),
           ]),
-        );
+        ));
       }).toList());
     }),
   ]);
