@@ -1,5 +1,6 @@
 
 import 'dart:io';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -1811,7 +1812,9 @@ class _UCPageState extends State<UCPage> {
     try {
       final image = await picker.pickImage(
         source: source,
-        imageQuality: 75,
+        imageQuality: 60,
+        maxWidth: 900,
+        maxHeight: 900,
       );
 
       if (image != null && mounted) {
@@ -1887,14 +1890,13 @@ class _UCPageState extends State<UCPage> {
       final orderRef =
           FirebaseDatabase.instance.ref().child('pubg_uc_orders').push();
 
-      final imageRef = FirebaseStorage.instance
-          .ref()
-          .child('pubg_uc_images')
-          .child('${orderRef.key}.jpg');
-
-      await imageRef.putFile(selectedImage!);
-
-      final imageUrl = await imageRef.getDownloadURL();
+      // Store a compressed image directly in Realtime Database.
+      // This UC upload does not use Firebase Storage.
+      final imageBytes = await selectedImage!.readAsBytes();
+      if (imageBytes.length > 700 * 1024) {
+        throw Exception('Image is too large. Please choose a smaller picture.');
+      }
+      final imageBase64 = base64Encode(imageBytes);
 
       await orderRef.set({
         'playerId': playerId.text.trim(),
@@ -1903,7 +1905,8 @@ class _UCPageState extends State<UCPage> {
         'package': selectedPackage,
         'price': price,
         'currency': 'PKR',
-        'imageUrl': imageUrl,
+        'imageBase64': imageBase64,
+        'imageMimeType': 'image/jpeg',
         'userId': FirebaseAuth.instance.currentUser?.uid ?? '',
         'status': 'Pending',
         'createdAt': ServerValue.timestamp,
@@ -2299,12 +2302,15 @@ class _SupportChatPageState extends State<SupportChatPage> {
                         margin: const EdgeInsets.symmetric(vertical: 5),
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                         decoration: BoxDecoration(
-                          color: mine ? primaryColor : cardColor,
+                          color: mine ? primaryColor : const Color(0xFFE8EEF7),
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: Text(
                           (data['text'] ?? '').toString(),
-                          style: TextStyle(color: mine ? bgColor : Colors.white),
+                          style: TextStyle(
+                            color: mine ? Colors.white : const Color(0xFF172033),
+                            fontSize: 15,
+                          ),
                         ),
                       ),
                     );
