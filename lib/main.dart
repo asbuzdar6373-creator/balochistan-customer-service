@@ -171,7 +171,21 @@ class BalochistanApp extends StatelessWidget {
               centerTitle: false,
             ),
             cardColor: cardColor,
-            dividerColor: Color(0xFFE4EAF3),
+            dividerColor: const Color(0xFFE4EAF3),
+            iconTheme: const IconThemeData(color: Color(0xFF172033)),
+            textButtonTheme: TextButtonThemeData(
+              style: TextButton.styleFrom(
+                foregroundColor: primaryColor,
+                textStyle: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
+            outlinedButtonTheme: OutlinedButtonThemeData(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: primaryColor,
+                side: const BorderSide(color: primaryColor),
+                minimumSize: const Size(48, 48),
+              ),
+            ),
             textTheme: ThemeData.light().textTheme.apply(
               bodyColor: Color(0xFF172033),
               displayColor: Color(0xFF172033),
