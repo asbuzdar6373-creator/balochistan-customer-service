@@ -26,6 +26,15 @@ const cardColor = Color(0xFF172337);
 const primaryColor = Color(0xFF16C7A0);
 const mutedColor = Color(0xFF9BAAC0);
 
+const Map<String, double> defaultUCPrices = {
+  '60 UC': 150,
+  '325 UC': 700,
+  '660 UC': 1400,
+  '1800 UC': 3500,
+  '3850 UC': 7000,
+  '8100 UC': 14000,
+};
+
 class Product {
   final String name, category, imageUrl;
   final double price;
@@ -531,7 +540,7 @@ class AdminDashboard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: Scaffold(
         appBar: AppBar(
           title: Text(tr('Admin Panel', 'ایڈمن پینل')),
@@ -547,6 +556,7 @@ class AdminDashboard extends StatelessWidget {
               Tab(text: tr('Shop Orders', 'دکان کے آرڈرز'), icon: const Icon(Icons.shopping_bag_outlined)),
               Tab(text: tr('Repair Bookings', 'مرمت کی بکنگ'), icon: const Icon(Icons.build_outlined)),
               Tab(text: tr('Support Chats', 'کسٹمر چیٹس'), icon: const Icon(Icons.chat)),
+              Tab(text: tr('UC Prices', 'یو سی قیمتیں'), icon: const Icon(Icons.price_change)),
             ],
           ),
         ),
@@ -555,6 +565,7 @@ class AdminDashboard extends StatelessWidget {
             AdminRecordsTab(collection: 'orders', repair: false),
             AdminRecordsTab(collection: 'repair_bookings', repair: true),
             AdminSupportChatsTab(),
+            UCPricesAdminTab(),
           ],
         ),
       ),
@@ -635,6 +646,103 @@ class AdminRecordsTab extends StatelessWidget {
               ),
             );
           },
+        );
+      },
+    );
+  }
+}
+
+
+class UCPricesAdminTab extends StatelessWidget {
+  const UCPricesAdminTab({super.key});
+
+  Future<void> editPrice(BuildContext context, String package, double currentPrice) async {
+    final controller = TextEditingController(text: currentPrice.toStringAsFixed(0));
+    final newPrice = await showDialog<double>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('${tr('Set price for', 'قیمت مقرر کریں')}: $package'),
+        content: TextField(
+          controller: controller,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(
+            labelText: tr('Price in PKR', 'قیمت پاکستانی روپے میں'),
+            prefixText: 'Rs. ',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(tr('Cancel', 'منسوخ')),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final value = double.tryParse(controller.text.trim());
+              if (value == null || value < 0) return;
+              Navigator.pop(dialogContext, value);
+            },
+            child: Text(tr('Save', 'محفوظ کریں')),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (newPrice == null) return;
+
+    try {
+      final ref = FirebaseFirestore.instance.collection('settings').doc('pubg_uc_prices');
+      final snapshot = await ref.get();
+      final data = snapshot.data() ?? <String, dynamic>{};
+      final prices = Map<String, dynamic>.from(data['prices'] ?? {});
+      prices[package] = newPrice;
+      await ref.set({'prices': prices}, SetOptions(merge: true));
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(tr('UC price updated', 'یو سی قیمت اپ ڈیٹ ہوگئی'))),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Price update failed: $e')),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ref = FirebaseFirestore.instance.collection('settings').doc('pubg_uc_prices');
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: ref.snapshots(),
+      builder: (context, snapshot) {
+        final saved = snapshot.data?.data()?['prices'];
+        final prices = saved is Map ? Map<String, dynamic>.from(saved) : <String, dynamic>{};
+        return ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text(
+              tr('Manage PUBG UC package prices', 'پب جی یو سی پیکج کی قیمتیں تبدیل کریں'),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            Text(tr('Changes appear automatically in the customer UC tab.', 'تبدیلیاں کسٹمر کے یو سی ٹیب میں خود نظر آئیں گی۔')),
+            const SizedBox(height: 12),
+            ...defaultUCPrices.entries.map((entry) {
+              final price = (prices[entry.key] as num?)?.toDouble() ?? entry.value;
+              return Card(
+                color: cardColor,
+                child: ListTile(
+                  title: Text(entry.key),
+                  subtitle: Text('Rs. ${price.toStringAsFixed(0)}'),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.edit, color: primaryColor),
+                    onPressed: () => editPrice(context, entry.key, price),
+                  ),
+                ),
+              );
+            }),
+          ],
         );
       },
     );
@@ -1734,6 +1842,15 @@ class _UCPageState extends State<UCPage> {
     setState(() => submitting = true);
 
     try {
+      final priceDoc = await FirebaseFirestore.instance
+          .collection('settings')
+          .doc('pubg_uc_prices')
+          .get();
+      final savedPrices = priceDoc.data()?['prices'];
+      final price = savedPrices is Map && savedPrices[selectedPackage] is num
+          ? (savedPrices[selectedPackage] as num).toDouble()
+          : (defaultUCPrices[selectedPackage] ?? 0);
+
       final orderRef =
           FirebaseDatabase.instance.ref().child('pubg_uc_orders').push();
 
@@ -1751,6 +1868,8 @@ class _UCPageState extends State<UCPage> {
         'playerName': playerName.text.trim(),
         'phone': phone.text.trim(),
         'package': selectedPackage,
+        'price': price,
+        'currency': 'PKR',
         'imageUrl': imageUrl,
         'userId': FirebaseAuth.instance.currentUser?.uid ?? '',
         'status': 'Pending',
@@ -1840,16 +1959,43 @@ class _UCPageState extends State<UCPage> {
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
-            DropdownButtonFormField<String>(
-              value: selectedPackage,
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.shopping_bag),
-              ),
-              items: packages
-                  .map((p) => DropdownMenuItem(value: p, child: Text(p)))
-                  .toList(),
-              onChanged: (v) {
-                if (v != null) setState(() => selectedPackage = v);
+            StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+              stream: FirebaseFirestore.instance
+                  .collection('settings')
+                  .doc('pubg_uc_prices')
+                  .snapshots(),
+              builder: (context, priceSnapshot) {
+                final saved = priceSnapshot.data?.data()?['prices'];
+                final prices = saved is Map ? Map<String, dynamic>.from(saved) : <String, dynamic>{};
+                double priceFor(String package) =>
+                    (prices[package] as num?)?.toDouble() ?? (defaultUCPrices[package] ?? 0);
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    DropdownButtonFormField<String>(
+                      value: selectedPackage,
+                      decoration: const InputDecoration(
+                        prefixIcon: Icon(Icons.shopping_bag),
+                      ),
+                      items: packages.map((p) => DropdownMenuItem(
+                        value: p,
+                        child: Text('$p  •  Rs. ${priceFor(p).toStringAsFixed(0)}'),
+                      )).toList(),
+                      onChanged: (v) {
+                        if (v != null) setState(() => selectedPackage = v);
+                      },
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '${tr('Package price', 'پیکج کی قیمت')}: Rs. ${priceFor(selectedPackage).toStringAsFixed(0)}',
+                      style: const TextStyle(
+                        color: primaryColor,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                );
               },
             ),
             const SizedBox(height: 20),
