@@ -574,7 +574,7 @@ class AdminDashboard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 4,
+      length: 5,
       child: Scaffold(
         appBar: AppBar(
           title: Text(tr('Admin Panel', 'ایڈمن پینل')),
@@ -591,6 +591,7 @@ class AdminDashboard extends StatelessWidget {
               Tab(text: tr('Repair Bookings', 'مرمت کی بکنگ'), icon: const Icon(Icons.build_outlined)),
               Tab(text: tr('Support Chats', 'کسٹمر چیٹس'), icon: const Icon(Icons.chat)),
               Tab(text: tr('UC Prices', 'یو سی قیمتیں'), icon: const Icon(Icons.price_change)),
+              Tab(text: tr('Catalog', 'کیٹلاگ'), icon: const Icon(Icons.inventory_2_outlined)),
             ],
           ),
         ),
@@ -600,12 +601,139 @@ class AdminDashboard extends StatelessWidget {
             AdminRecordsTab(collection: 'repair_bookings', repair: true),
             AdminSupportChatsTab(),
             UCPricesAdminTab(),
+            AdminCatalogTab(),
           ],
         ),
       ),
     );
   }
 }
+
+
+class AdminCatalogTab extends StatefulWidget {
+  const AdminCatalogTab({super.key});
+  @override
+  State<AdminCatalogTab> createState() => _AdminCatalogTabState();
+}
+
+class _AdminCatalogTabState extends State<AdminCatalogTab> {
+  final db = FirebaseFirestore.instance;
+  final storage = FirebaseStorage.instance;
+
+  Future<String?> uploadOne(ImageSource source, String folder) async {
+    final file = await ImagePicker().pickImage(source: source, imageQuality: 82, maxWidth: 1600);
+    if (file == null) return null;
+    final ref = storage.ref().child('catalog/$folder/\${DateTime.now().microsecondsSinceEpoch}_\${file.name}');
+    await ref.putFile(File(file.path));
+    return ref.getDownloadURL();
+  }
+
+  Future<List<String>> uploadMany(List<String> old) async {
+    final files = await ImagePicker().pickMultiImage(imageQuality: 82, maxWidth: 1600);
+    final result = <String>[...old];
+    for (final file in files) {
+      final ref = storage.ref().child('catalog/products/\${DateTime.now().microsecondsSinceEpoch}_\${file.name}');
+      await ref.putFile(File(file.path));
+      result.add(await ref.getDownloadURL());
+    }
+    return result;
+  }
+
+  Future<void> categoryDialog([QueryDocumentSnapshot<Map<String, dynamic>>? doc]) async {
+    final name = TextEditingController(text: doc?.data()['name']?.toString() ?? '');
+    var image = doc?.data()['imageUrl']?.toString() ?? '';
+    await showDialog<void>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
+      title: Text(doc == null ? tr('Add category', 'نئی کیٹیگری') : tr('Edit category', 'کیٹیگری تبدیل کریں')),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: name, decoration: InputDecoration(labelText: tr('Category name', 'کیٹیگری کا نام'))),
+        if (image.isNotEmpty) Padding(padding: const EdgeInsets.all(8), child: Image.network(image, height: 90)),
+        OutlinedButton.icon(onPressed: () async { try { final u = await uploadOne(ImageSource.gallery, 'categories'); if (u != null) setD(() => image = u); } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Upload failed: $e'))); } }, icon: const Icon(Icons.image), label: Text(tr('Choose category picture', 'کیٹیگری کی تصویر منتخب کریں'))),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel', 'منسوخ'))),
+        ElevatedButton(onPressed: () async {
+          if (name.text.trim().isEmpty) return;
+          try { await db.collection('categories').doc(doc?.id).set({'name': name.text.trim(), 'imageUrl': image, 'updatedAt': FieldValue.serverTimestamp()}, SetOptions(merge: true)); if (ctx.mounted) Navigator.pop(ctx); }
+          catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Save failed: $e'))); }
+        }, child: Text(tr('Save', 'محفوظ کریں'))),
+      ],
+    )));
+    name.dispose();
+  }
+
+  Future<void> productDialog([QueryDocumentSnapshot<Map<String, dynamic>>? doc]) async {
+    final d = doc?.data() ?? <String, dynamic>{};
+    final name = TextEditingController(text: d['name']?.toString() ?? '');
+    final price = TextEditingController(text: d['price']?.toString() ?? '');
+    final description = TextEditingController(text: d['description']?.toString() ?? '');
+    final categoryDocs = await db.collection('categories').get();
+    final names = categoryDocs.docs.map((e) => e.data()['name']?.toString() ?? '').where((e) => e.isNotEmpty).toList();
+    var category = d['category']?.toString() ?? (names.isEmpty ? '' : names.first);
+    var images = List<String>.from(d['imageUrls'] ?? (d['imageUrl'] == null || d['imageUrl'] == '' ? <String>[] : [d['imageUrl']]));
+    var available = d['available'] as bool? ?? true;
+    if (!mounted) return;
+    await showDialog<void>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
+      title: Text(doc == null ? tr('Add product', 'نئی پروڈکٹ') : tr('Edit product', 'پروڈکٹ تبدیل کریں')),
+      content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: name, decoration: InputDecoration(labelText: tr('Product name', 'پروڈکٹ کا نام'))),
+        TextField(controller: price, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: tr('Price (PKR)', 'قیمت (روپے)'))),
+        if (names.isNotEmpty) DropdownButtonFormField<String>(value: names.contains(category) ? category : names.first, decoration: InputDecoration(labelText: tr('Category', 'کیٹیگری')), items: names.map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(), onChanged: (v) => setD(() => category = v ?? category)),
+        TextField(controller: description, maxLines: 2, decoration: InputDecoration(labelText: tr('Description', 'تفصیل'))),
+        SwitchListTile(value: available, title: Text(tr('Available / in stock', 'دستیاب ہے')), onChanged: (v) => setD(() => available = v)),
+        if (images.isNotEmpty) SizedBox(height: 90, child: ListView(scrollDirection: Axis.horizontal, children: images.map((u) => Padding(padding: const EdgeInsets.all(4), child: Stack(children: [Image.network(u, height: 80, width: 80, fit: BoxFit.cover), Positioned(right: 0, child: IconButton(onPressed: () => setD(() => images.remove(u)), icon: const Icon(Icons.cancel, color: Colors.red))) ]))).toList())),
+        OutlinedButton.icon(onPressed: () async { try { final v = await uploadMany(images); setD(() => images = v); } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Upload failed: $e'))); } }, icon: const Icon(Icons.add_photo_alternate), label: Text(tr('Add multiple pictures', 'متعدد تصاویر شامل کریں'))),
+      ]))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel', 'منسوخ'))),
+        ElevatedButton(onPressed: () async {
+          final p = double.tryParse(price.text.trim());
+          if (name.text.trim().isEmpty || p == null || p < 0 || category.isEmpty) return;
+          try {
+            await db.collection('products').doc(doc?.id).set({'name': name.text.trim(), 'price': p, 'category': category, 'description': description.text.trim(), 'imageUrls': images, 'imageUrl': images.isEmpty ? '' : images.first, 'available': available, 'updatedAt': FieldValue.serverTimestamp()}, SetOptions(merge: true));
+            if (ctx.mounted) Navigator.pop(ctx);
+          } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Save failed: $e'))); }
+        }, child: Text(tr('Save product', 'پروڈکٹ محفوظ کریں'))),
+      ],
+    )));
+    name.dispose(); price.dispose(); description.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(12), children: [
+    Row(children: [Expanded(child: Text(tr('Categories', 'کیٹیگریز'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold))), ElevatedButton.icon(onPressed: () => categoryDialog(), icon: const Icon(Icons.add), label: Text(tr('Add', 'شامل کریں')))]),
+    StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(stream: db.collection('categories').orderBy('name').snapshots(), builder: (context, snap) {
+      if (snap.hasError) return Text(tr('Could not load categories. Check Firestore rules.', 'کیٹیگریز لوڈ نہیں ہو سکیں۔'));
+      final docs = snap.data?.docs ?? [];
+      return Column(children: docs.map((doc) => Card(color: cardColor, child: ListTile(
+        leading: (doc.data()['imageUrl'] ?? '').toString().isEmpty ? const CircleAvatar(child: Icon(Icons.category)) : CircleAvatar(backgroundImage: NetworkImage(doc.data()['imageUrl'])),
+        title: Text(doc.data()['name']?.toString() ?? ''),
+        trailing: Wrap(children: [
+          IconButton(onPressed: () => categoryDialog(doc), icon: const Icon(Icons.edit_outlined)),
+          IconButton(onPressed: () => db.collection('categories').doc(doc.id).delete(), icon: const Icon(Icons.delete_outline, color: Colors.red)),
+        ]),
+      ))).toList());
+    }),
+    const Divider(height: 28),
+    Row(children: [Expanded(child: Text(tr('Products', 'پروڈکٹس'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold))), ElevatedButton.icon(onPressed: () => productDialog(), icon: const Icon(Icons.add), label: Text(tr('Add product', 'پروڈکٹ شامل کریں')))]),
+    StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(stream: db.collection('products').orderBy('name').snapshots(), builder: (context, snap) {
+      if (snap.hasError) return Text(tr('Could not load products. Check Firestore rules.', 'پروڈکٹس لوڈ نہیں ہو سکیں۔'));
+      final docs = snap.data?.docs ?? [];
+      return Column(children: docs.map((doc) {
+        final x = doc.data(); final img = (x['imageUrl'] ?? '').toString();
+        return Card(color: cardColor, child: ListTile(
+          leading: img.isEmpty ? const CircleAvatar(child: Icon(Icons.inventory_2)) : CircleAvatar(backgroundImage: NetworkImage(img)),
+          title: Text(x['name']?.toString() ?? ''),
+          subtitle: Text('Rs. \${x['price'] ?? 0} • \${x['category'] ?? ''} • \${(x['available'] ?? true) ? tr('Available', 'دستیاب') : tr('Out of stock', 'اسٹاک ختم')}'),
+          trailing: Wrap(children: [
+            IconButton(onPressed: () => productDialog(doc), icon: const Icon(Icons.edit_outlined)),
+            IconButton(onPressed: () => db.collection('products').doc(doc.id).delete(), icon: const Icon(Icons.delete_outline, color: Colors.red)),
+          ]),
+        );
+      }).toList());
+    }),
+  ]);
+}
+
 
 class AdminRecordsTab extends StatelessWidget {
   final String collection;
