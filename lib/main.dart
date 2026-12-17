@@ -1297,36 +1297,226 @@ class CategoryPage extends StatelessWidget {
     required this.onDecrease,
   });
 
+  IconData get categoryIcon {
+    switch (category) {
+      case 'Chargers': return Icons.battery_charging_full_rounded;
+      case 'Handsfree': return Icons.headphones_rounded;
+      case 'USB Cables': return Icons.usb_rounded;
+      case 'Mobile Covers': return Icons.phone_iphone_rounded;
+      case 'Screen Protectors': return Icons.phone_android_rounded;
+      case 'Power Banks': return Icons.battery_5_bar_rounded;
+      case 'Bluetooth Speakers': return Icons.speaker_rounded;
+      case 'Computer Accessories': return Icons.computer_rounded;
+      case 'Electric': return Icons.lightbulb_outline_rounded;
+      case 'MP3': return Icons.music_note_rounded;
+      case 'Modem / Router': return Icons.router_rounded;
+      default: return Icons.widgets_rounded;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final items =
-        products.where((p) => p.category == category).toList();
+    final items = products.where((p) => p.category == category).toList();
+    final title = urduMode.value ? (categoryUrdu[category] ?? category) : category;
+    final selectedCount = items.fold<int>(0, (sum, p) => sum + (cart[p] ?? 0));
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          urduMode.value ? categoryUrdu[category]! : category,
-        ),
+        title: Text(title),
+        actions: [
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 16),
+            child: Center(
+              child: Badge(
+                isLabelVisible: selectedCount > 0,
+                label: Text('$selectedCount'),
+                child: const Icon(Icons.shopping_bag_outlined),
+              ),
+            ),
+          ),
+        ],
       ),
       body: items.isEmpty
           ? Center(
-              child: Text(
-                tr('No products available', 'کوئی پروڈکٹ دستیاب نہیں'),
-              ),
+              child: Text(tr('No products available', 'کوئی پروڈکٹ دستیاب نہیں')),
             )
-          : ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: items.length,
-              itemBuilder: (context, i) {
-                final p = items[i];
-                return ProductCard(
-                  product: p,
-                  quantity: cart[p] ?? 0,
-                  onAdd: () => onAdd(p),
-                  onDecrease: () => onDecrease(p),
-                );
-              },
+          : CustomScrollView(
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                    child: Container(
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [primaryColor, Color(0xFF087F70)],
+                          begin: AlignmentDirectional.topStart,
+                          end: AlignmentDirectional.bottomEnd,
+                        ),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            height: 58,
+                            width: 58,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.18),
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Icon(categoryIcon, color: Colors.white, size: 32),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  title,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 5),
+                                Text(
+                                  urduMode.value
+                                      ? '${items.length} پروڈکٹس دستیاب ہیں'
+                                      : '${items.length} products available',
+                                  style: TextStyle(color: Colors.white.withOpacity(0.9)),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 24),
+                  sliver: SliverGrid(
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      mainAxisSpacing: 12,
+                      crossAxisSpacing: 12,
+                      childAspectRatio: 0.68,
+                    ),
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) {
+                        final p = items[index];
+                        final quantity = cart[p] ?? 0;
+                        return Container(
+                          decoration: BoxDecoration(
+                            color: cardColor,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(color: const Color(0xFFE5EBF3)),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.035),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(
+                                child: ClipRRect(
+                                  borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
+                                  child: Image.network(
+                                    p.imageUrl,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) => Container(
+                                      color: bgColor,
+                                      child: const Icon(Icons.image_not_supported_outlined, size: 38, color: mutedColor),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      productName(p.name),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                    ),
+                                    const SizedBox(height: 5),
+                                    Text(
+                                      'Rs. ${p.price.toStringAsFixed(0)}',
+                                      style: const TextStyle(color: primaryColor, fontSize: 15, fontWeight: FontWeight.bold),
+                                    ),
+                                    const SizedBox(height: 7),
+                                    Row(
+                                      children: [
+                                        _CategoryQuantityButton(
+                                          icon: Icons.remove_rounded,
+                                          onTap: quantity > 0 ? () => onDecrease(p) : null,
+                                        ),
+                                        Expanded(
+                                          child: Center(
+                                            child: Text(
+                                              '$quantity',
+                                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                                            ),
+                                          ),
+                                        ),
+                                        _CategoryQuantityButton(
+                                          icon: Icons.add_rounded,
+                                          onTap: () => onAdd(p),
+                                          filled: true,
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                      childCount: items.length,
+                    ),
+                  ),
+                ),
+              ],
             ),
+    );
+  }
+}
+
+class _CategoryQuantityButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback? onTap;
+  final bool filled;
+
+  const _CategoryQuantityButton({
+    required this.icon,
+    required this.onTap,
+    this.filled = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 34,
+      height: 34,
+      child: IconButton(
+        onPressed: onTap,
+        padding: EdgeInsets.zero,
+        style: IconButton.styleFrom(
+          backgroundColor: filled ? primaryColor : const Color(0xFFEAF0F8),
+          foregroundColor: filled ? Colors.white : primaryColor,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+        icon: Icon(icon, size: 19),
+      ),
     );
   }
 }
