@@ -445,7 +445,20 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(actions: const [LanguageButton()]),
+      appBar: AppBar(
+        actions: [
+          TextButton(
+            onPressed: () => urduMode.value = !urduMode.value,
+            child: Text(
+              urduMode.value ? 'English' : 'اردو',
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(25),
@@ -460,7 +473,8 @@ class _LoginPageState extends State<LoginPage> {
               const Text(
                 'Balochistan Customer Service',
                 textAlign: TextAlign.center,
-                style: TextStyle(
+                style: const TextStyle(
+                  color: Color(0xFF172033),
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
                 ),
@@ -469,6 +483,7 @@ class _LoginPageState extends State<LoginPage> {
               Text(
                 tr('Select Login Type', 'لاگ ان کی قسم منتخب کریں'),
                 style: const TextStyle(
+                  color: Color(0xFF172033),
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                 ),
@@ -484,6 +499,8 @@ class _LoginPageState extends State<LoginPage> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor:
                             !adminMode ? primaryColor : cardColor,
+                        foregroundColor:
+                            !adminMode ? Colors.white : const Color(0xFF172033),
                       ),
                       child: Text(
                         tr('Customer Login', 'کسٹمر لاگ ان'),
@@ -499,6 +516,8 @@ class _LoginPageState extends State<LoginPage> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor:
                             adminMode ? primaryColor : cardColor,
+                        foregroundColor:
+                            adminMode ? Colors.white : const Color(0xFF172033),
                       ),
                       child: Text(
                         tr('Admin Login', 'ایڈمن لاگ ان'),
@@ -513,6 +532,7 @@ class _LoginPageState extends State<LoginPage> {
                     ? tr('Admin Login', 'ایڈمن لاگ ان')
                     : tr('Customer Login', 'کسٹمر لاگ ان'),
                 style: const TextStyle(
+                  color: Color(0xFF172033),
                   fontSize: 23,
                   fontWeight: FontWeight.bold,
                 ),
@@ -520,6 +540,8 @@ class _LoginPageState extends State<LoginPage> {
               const SizedBox(height: 20),
               TextField(
                 controller: email,
+                style: const TextStyle(color: Color(0xFF172033), fontSize: 16),
+                cursorColor: primaryColor,
                 keyboardType: TextInputType.emailAddress,
                 decoration: InputDecoration(
                   labelText: tr('Email Address', 'ای میل ایڈریس'),
@@ -529,6 +551,8 @@ class _LoginPageState extends State<LoginPage> {
               const SizedBox(height: 15),
               TextField(
                 controller: password,
+                style: const TextStyle(color: Color(0xFF172033), fontSize: 16),
+                cursorColor: primaryColor,
                 obscureText: obscure,
                 decoration: InputDecoration(
                   labelText: tr('Password', 'پاس ورڈ'),
