@@ -1349,7 +1349,7 @@ class CategoryPage extends StatelessWidget {
                       padding: const EdgeInsets.all(18),
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
-                          colors: [primaryColor, Color(0xFF087F70)],
+                          colors: [Color(0xFF063B8F), Color(0xFF1674E8), Color(0xFF5AA7FF)],
                           begin: AlignmentDirectional.topStart,
                           end: AlignmentDirectional.bottomEnd,
                         ),
@@ -1426,12 +1426,16 @@ class CategoryPage extends StatelessWidget {
                               Expanded(
                                 child: ClipRRect(
                                   borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
-                                  child: Image.network(
+                                  child: Container(
+                                    color: const Color(0xFFF8FAFF),
+                                    padding: const EdgeInsets.all(8),
+                                    child: Image.network(
                                     p.imageUrl,
-                                    fit: BoxFit.cover,
+                                    fit: BoxFit.contain,
                                     errorBuilder: (_, __, ___) => Container(
                                       color: bgColor,
                                       child: const Icon(Icons.image_not_supported_outlined, size: 38, color: mutedColor),
+                                    ),
                                     ),
                                   ),
                                 ),
