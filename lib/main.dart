@@ -12,7 +12,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 final ValueNotifier<bool> urduMode = ValueNotifier(false);
 
-const String adminEmail = 'abidbuzdar14322@gmail.com';
+const String adminEmail = 'asbuzdar6373@gmail.com';
 
 String tr(String en, String ur) => urduMode.value ? ur : en;
 
