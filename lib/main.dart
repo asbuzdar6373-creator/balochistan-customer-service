@@ -581,17 +581,17 @@ class _LoginPageState extends State<LoginPage> {
   }
 }
 
-// ADMIN DASHBOARD
+// ADMIN DASHBOARD — full shop management
 class AdminDashboard extends StatelessWidget {
   const AdminDashboard({super.key});
 
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 5,
+      length: 6,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(tr('Admin Panel', 'ایڈمن پینل')),
+          title: Text(tr('Super Admin Panel', 'سپر ایڈمن پینل')),
           actions: [
             IconButton(
               onPressed: () => FirebaseAuth.instance.signOut(),
@@ -600,10 +600,12 @@ class AdminDashboard extends StatelessWidget {
             ),
           ],
           bottom: TabBar(
+            isScrollable: true,
             tabs: [
               Tab(text: tr('Shop Orders', 'دکان کے آرڈرز'), icon: const Icon(Icons.shopping_bag_outlined)),
-              Tab(text: tr('Repair Bookings', 'مرمت کی بکنگ'), icon: const Icon(Icons.build_outlined)),
-              Tab(text: tr('Support Chats', 'کسٹمر چیٹس'), icon: const Icon(Icons.chat)),
+              Tab(text: tr('Repairs', 'مرمت'), icon: const Icon(Icons.build_outlined)),
+              Tab(text: tr('PUBG UC Orders', 'یو سی آرڈرز'), icon: const Icon(Icons.sports_esports)),
+              Tab(text: tr('Support', 'کسٹمر چیٹس'), icon: const Icon(Icons.chat)),
               Tab(text: tr('UC Prices', 'یو سی قیمتیں'), icon: const Icon(Icons.price_change)),
               Tab(text: tr('Catalog', 'کیٹلاگ'), icon: const Icon(Icons.inventory_2_outlined)),
             ],
@@ -613,12 +615,104 @@ class AdminDashboard extends StatelessWidget {
           children: [
             AdminRecordsTab(collection: 'orders', repair: false),
             AdminRecordsTab(collection: 'repair_bookings', repair: true),
+            AdminUCOrdersTab(),
             AdminSupportChatsTab(),
             UCPricesAdminTab(),
             AdminCatalogTab(),
           ],
         ),
       ),
+    );
+  }
+}
+
+class AdminUCOrdersTab extends StatelessWidget {
+  const AdminUCOrdersTab({super.key});
+
+  Future<void> _setStatus(String id, String status) async {
+    await FirebaseDatabase.instance.ref().child('pubg_uc_orders').child(id)
+        .update({'status': status, 'updatedAt': ServerValue.timestamp});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ref = FirebaseDatabase.instance.ref().child('pubg_uc_orders');
+    return StreamBuilder<DatabaseEvent>(
+      stream: ref.orderByChild('createdAt').onValue,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Center(child: Text(tr('Unable to load UC orders. Check Realtime Database rules.', 'یو سی آرڈرز لوڈ نہیں ہوئے۔')));
+        }
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final raw = snapshot.data?.snapshot.value;
+        if (raw is! Map || raw.isEmpty) {
+          return Center(child: Text(tr('No PUBG UC orders yet', 'ابھی کوئی یو سی آرڈر نہیں')));
+        }
+        final entries = raw.entries.toList()
+          ..sort((a, b) {
+            final av = (a.value is Map ? (a.value as Map)['createdAt'] : 0) as num? ?? 0;
+            final bv = (b.value is Map ? (b.value as Map)['createdAt'] : 0) as num? ?? 0;
+            return bv.compareTo(av);
+          });
+        return ListView.builder(
+          padding: const EdgeInsets.all(12),
+          itemCount: entries.length,
+          itemBuilder: (context, index) {
+            final entry = entries[index];
+            final data = Map<String, dynamic>.from(entry.value as Map);
+            final status = (data['status'] ?? 'Pending').toString();
+            final imageData = (data['imageBase64'] ?? '').toString();
+            Widget proof = const SizedBox.shrink();
+            if (imageData.isNotEmpty) {
+              try {
+                proof = Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Image.memory(base64Decode(imageData), height: 130, fit: BoxFit.contain),
+                );
+              } catch (_) {
+                proof = Text(tr('Attached image could not be displayed', 'تصویر نہیں کھل سکی'));
+              }
+            }
+            return Card(
+              color: cardColor,
+              margin: const EdgeInsets.only(bottom: 10),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      Expanded(child: Text((data['playerName'] ?? 'Player').toString(),
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
+                      PopupMenuButton<String>(
+                        initialValue: status,
+                        onSelected: (v) async {
+                          try {
+                            await _setStatus(entry.key.toString(), v);
+                          } catch (e) {
+                            if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Status update failed: $e')));
+                          }
+                        },
+                        itemBuilder: (_) => ['Pending', 'Confirmed', 'Processing', 'Completed', 'Cancelled']
+                          .map((v) => PopupMenuItem(value: v, child: Text(v))).toList(),
+                        child: Chip(label: Text(status)),
+                      ),
+                    ]),
+                    const SizedBox(height: 6),
+                    Text('Player ID: ${data['playerId'] ?? ''}'),
+                    Text('Package: ${data['package'] ?? ''}  •  Rs. ${data['price'] ?? 0}'),
+                    Text('Phone: ${data['phone'] ?? ''}'),
+                    proof,
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }
