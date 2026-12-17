@@ -531,7 +531,7 @@ class AdminDashboard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: Scaffold(
         appBar: AppBar(
           title: Text(tr('Admin Panel', 'ایڈمن پینل')),
@@ -546,6 +546,7 @@ class AdminDashboard extends StatelessWidget {
             tabs: [
               Tab(text: tr('Shop Orders', 'دکان کے آرڈرز'), icon: const Icon(Icons.shopping_bag_outlined)),
               Tab(text: tr('Repair Bookings', 'مرمت کی بکنگ'), icon: const Icon(Icons.build_outlined)),
+              Tab(text: tr('Support Chats', 'کسٹمر چیٹس'), icon: const Icon(Icons.chat)),
             ],
           ),
         ),
@@ -553,6 +554,7 @@ class AdminDashboard extends StatelessWidget {
           children: [
             AdminRecordsTab(collection: 'orders', repair: false),
             AdminRecordsTab(collection: 'repair_bookings', repair: true),
+            AdminSupportChatsTab(),
           ],
         ),
       ),
@@ -812,6 +814,72 @@ class _MainScreenState extends State<MainScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+
+class AdminSupportChatsTab extends StatelessWidget {
+  const AdminSupportChatsTab({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('support_chats')
+          .orderBy('lastMessageAt', descending: true)
+          .limit(100)
+          .snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Center(child: Text(tr(
+            'Unable to load chats. Check Firestore rules.',
+            'چیٹس لوڈ نہیں ہو سکیں۔ فائر اسٹور رولز چیک کریں۔',
+          )));
+        }
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final docs = snapshot.data?.docs ?? [];
+        if (docs.isEmpty) {
+          return Center(child: Text(tr(
+            'No customer messages yet',
+            'ابھی کوئی کسٹمر پیغام نہیں آیا',
+          )));
+        }
+        return ListView.builder(
+          padding: const EdgeInsets.all(12),
+          itemCount: docs.length,
+          itemBuilder: (context, index) {
+            final doc = docs[index];
+            final data = doc.data();
+            final email = (data['email'] ?? 'Customer').toString();
+            final lastMessage = (data['lastMessage'] ?? '').toString();
+            return Card(
+              color: cardColor,
+              child: ListTile(
+                leading: const CircleAvatar(
+                  backgroundColor: primaryColor,
+                  child: Icon(Icons.person, color: bgColor),
+                ),
+                title: Text(email),
+                subtitle: Text(lastMessage, maxLines: 2, overflow: TextOverflow.ellipsis),
+                trailing: const Icon(Icons.chevron_right, color: primaryColor),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => SupportChatPage(
+                      chatId: doc.id,
+                      isAdmin: true,
+                      customerEmail: email,
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }
@@ -1917,77 +1985,196 @@ class OrdersPage extends StatelessWidget {
   }
 }
 
-// SUPPORT PAGE
+// IN-APP CUSTOMER SUPPORT CHAT
 
 class SupportPage extends StatelessWidget {
   const SupportPage({super.key});
 
-  Future<void> openWhatsApp() async {
-    final uri = Uri.parse('https://wa.me/923370335444');
+  @override
+  Widget build(BuildContext context) {
+    final user = FirebaseAuth.instance.currentUser!;
+    return SupportChatPage(
+      chatId: user.uid,
+      isAdmin: false,
+      customerEmail: user.email ?? 'Customer',
+    );
+  }
+}
 
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(
-        uri,
-        mode: LaunchMode.externalApplication,
-      );
+class SupportChatPage extends StatefulWidget {
+  final String chatId;
+  final bool isAdmin;
+  final String customerEmail;
+
+  const SupportChatPage({
+    super.key,
+    required this.chatId,
+    required this.isAdmin,
+    required this.customerEmail,
+  });
+
+  @override
+  State<SupportChatPage> createState() => _SupportChatPageState();
+}
+
+class _SupportChatPageState extends State<SupportChatPage> {
+  final messageController = TextEditingController();
+  final scrollController = ScrollController();
+  bool sending = false;
+
+  CollectionReference<Map<String, dynamic>> get messagesRef =>
+      FirebaseFirestore.instance
+          .collection('support_chats')
+          .doc(widget.chatId)
+          .collection('messages');
+
+  @override
+  void dispose() {
+    messageController.dispose();
+    scrollController.dispose();
+    super.dispose();
+  }
+
+  Future<void> sendMessage() async {
+    final text = messageController.text.trim();
+    if (text.isEmpty || sending) return;
+
+    setState(() => sending = true);
+    try {
+      final user = FirebaseAuth.instance.currentUser!;
+      final chatRef = FirebaseFirestore.instance
+          .collection('support_chats')
+          .doc(widget.chatId);
+
+      await chatRef.set({
+        'userId': widget.chatId,
+        'email': widget.customerEmail,
+        'lastMessage': text,
+        'lastMessageAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+
+      await messagesRef.add({
+        'text': text,
+        'senderId': user.uid,
+        'senderRole': widget.isAdmin ? 'admin' : 'customer',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+
+      messageController.clear();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Message send failed: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => sending = false);
     }
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-          title: Text(tr('Customer Support', 'کسٹمر سپورٹ')),
-        ),
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(25),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(
-                  Icons.support_agent,
-                  size: 85,
-                  color: primaryColor,
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  tr(
-                    'How can we help you?',
-                    'ہم آپ کی کیا مدد کر سکتے ہیں؟',
-                  ),
-                  style: const TextStyle(
-                    fontSize: 23,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  tr(
-                    'Contact our support team for assistance.',
-                    'مدد کے لیے ہماری سپورٹ ٹیم سے رابطہ کریں۔',
-                  ),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: mutedColor),
-                ),
-                const SizedBox(height: 25),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    onPressed: openWhatsApp,
-                    icon: const Icon(Icons.chat),
-                    label: Text(
-                      tr('Chat on WhatsApp', 'واٹس ایپ پر رابطہ کریں'),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 15),
-                const Text(
-                  'WhatsApp: 03370335444',
-                  style: TextStyle(color: primaryColor),
-                ),
-              ],
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.isAdmin
+            ? widget.customerEmail
+            : tr('Customer Support Chat', 'کسٹمر سپورٹ چیٹ')),
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              stream: messagesRef.orderBy('createdAt').snapshots(),
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return Center(child: Text(tr(
+                    'Chat unavailable. Check Firestore rules.',
+                    'چیٹ دستیاب نہیں۔ فائر اسٹور رولز چیک کریں۔',
+                  )));
+                }
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                final docs = snapshot.data?.docs ?? [];
+                if (docs.isEmpty) {
+                  return Center(child: Text(tr(
+                    'Send us a message. Our team will reply here.',
+                    'ہمیں پیغام بھیجیں، ہماری ٹیم یہیں جواب دے گی۔',
+                  )));
+                }
+                return ListView.builder(
+                  controller: scrollController,
+                  padding: const EdgeInsets.all(14),
+                  itemCount: docs.length,
+                  itemBuilder: (context, index) {
+                    final data = docs[index].data();
+                    final mine = widget.isAdmin
+                        ? data['senderRole'] == 'admin'
+                        : data['senderRole'] == 'customer';
+                    return Align(
+                      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+                      child: Container(
+                        constraints: BoxConstraints(
+                          maxWidth: MediaQuery.of(context).size.width * 0.78,
+                        ),
+                        margin: const EdgeInsets.symmetric(vertical: 5),
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: mine ? primaryColor : cardColor,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Text(
+                          (data['text'] ?? '').toString(),
+                          style: TextStyle(color: mine ? bgColor : Colors.white),
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
             ),
           ),
-        ),
-      );
+          SafeArea(
+            top: false,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+              color: cardColor,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: messageController,
+                      minLines: 1,
+                      maxLines: 4,
+                      textInputAction: TextInputAction.send,
+                      onSubmitted: (_) => sendMessage(),
+                      decoration: InputDecoration(
+                        hintText: tr('Type your message...', 'اپنا پیغام لکھیں...'),
+                        filled: true,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton.filled(
+                    onPressed: sending ? null : sendMessage,
+                    icon: sending
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.send),
+                    style: IconButton.styleFrom(
+                      backgroundColor: primaryColor,
+                      foregroundColor: bgColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
