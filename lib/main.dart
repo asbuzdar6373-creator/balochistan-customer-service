@@ -581,7 +581,7 @@ class AdminDashboard extends StatelessWidget {
           actions: [
             IconButton(
               onPressed: () => FirebaseAuth.instance.signOut(),
-              icon: const Icon(Icons.logout, color: primaryColor),
+              icon: const Icon(Icons.logout, color: Colors.white),
               tooltip: tr('Logout', 'لاگ آؤٹ'),
             ),
           ],
