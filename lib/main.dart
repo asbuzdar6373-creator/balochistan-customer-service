@@ -1291,7 +1291,7 @@ class HomePage extends StatelessWidget {
         final docs = snapshot.data?.docs ?? [];
         final liveProducts = docs.isEmpty
             ? products
-            : docs.map((doc) {
+            : docs.where((doc) => doc.data()['available'] != false).map((doc) {
                 final d = doc.data();
                 final images = d['imageUrls'];
                 final imageUrl = (d['imageUrl'] ?? (images is List && images.isNotEmpty ? images.first : '')).toString();
@@ -1584,7 +1584,7 @@ class CategoryPage extends StatelessWidget {
         final docs = snapshot.data?.docs ?? [];
         final sourceProducts = docs.isEmpty
             ? products
-            : docs.map((doc) {
+            : docs.where((doc) => doc.data()['available'] != false).map((doc) {
                 final d = doc.data();
                 final images = d['imageUrls'];
                 final imageUrl = (d['imageUrl'] ?? (images is List && images.isNotEmpty ? images.first : '')).toString();
