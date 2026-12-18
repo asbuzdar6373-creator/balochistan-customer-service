@@ -12,8 +12,6 @@ import 'package:url_launcher/url_launcher.dart';
 
 final ValueNotifier<bool> urduMode = ValueNotifier(false);
 
-const String adminEmail = 'asbuzdar6373@gmail.com';
-
 String tr(String en, String ur) => urduMode.value ? ur : en;
 
 Future<void> main() async {
@@ -260,8 +258,20 @@ class LanguageButton extends StatelessWidget {
   }
 }
 
-// AUTH GATE: ADMIN AND CUSTOMER ROUTING
+// ADMIN ACCESS IS VERIFIED FROM FIRESTORE USING THE SIGNED-IN USER UID.
+Future<bool> isAuthorizedAdmin(User user) async {
+  final adminDoc = await FirebaseFirestore.instance
+      .collection('admins')
+      .doc(user.uid)
+      .get();
 
+  final role = adminDoc.data()?['role'];
+  return adminDoc.exists &&
+      role is String &&
+      role.trim().toLowerCase() == 'admin';
+}
+
+// AUTH GATE: ADMIN AND CUSTOMER ROUTING
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
 
@@ -281,12 +291,32 @@ class AuthGate extends StatelessWidget {
         }
 
         final user = snapshot.data!;
-
-        if (user.email?.toLowerCase() == adminEmail.toLowerCase()) {
-          return const AdminDashboard();
-        }
-
-        return const MainScreen();
+        return FutureBuilder<bool>(
+          future: isAuthorizedAdmin(user),
+          builder: (context, adminSnapshot) {
+            if (adminSnapshot.connectionState == ConnectionState.waiting) {
+              return const Scaffold(
+                body: Center(child: CircularProgressIndicator()),
+              );
+            }
+            if (adminSnapshot.hasError) {
+              return Scaffold(
+                body: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      'Admin verification failed. Please check your internet connection and Firestore access, then sign in again.\\n\\n${adminSnapshot.error}',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+              );
+            }
+            return adminSnapshot.data == true
+                ? const AdminDashboard()
+                : const MainScreen();
+          },
+        );
       },
     );
   }
@@ -333,29 +363,25 @@ class _LoginPageState extends State<LoginPage> {
       return;
     }
 
-    if (adminMode && enteredEmail != adminEmail.toLowerCase()) {
-      message(tr(
-        'This email is not authorized as Admin',
-        'یہ ای میل ایڈمن کے لیے منظور شدہ نہیں ہے',
-      ));
-      return;
-    }
-
-    if (!adminMode && enteredEmail == adminEmail.toLowerCase()) {
-      message(tr(
-        'Please select Admin Login',
-        'براہ کرم ایڈمن لاگ ان منتخب کریں',
-      ));
-      return;
-    }
-
     setState(() => loading = true);
 
     try {
-      await FirebaseAuth.instance.signInWithEmailAndPassword(
+      final credential =
+          await FirebaseAuth.instance.signInWithEmailAndPassword(
         email: enteredEmail,
         password: password.text,
       );
+
+      if (adminMode) {
+        final authorized = await isAuthorizedAdmin(credential.user!);
+        if (!authorized) {
+          await FirebaseAuth.instance.signOut();
+          message(tr(
+            'This account is not listed as an admin in Firestore.',
+            'یہ اکاؤنٹ فائر اسٹور میں ایڈمن کے طور پر موجود نہیں ہے۔',
+          ));
+        }
+      }
     } on FirebaseAuthException catch (e) {
       message(e.message ?? tr('Login failed', 'لاگ ان ناکام ہوگیا'));
     } catch (e) {
@@ -380,14 +406,6 @@ class _LoginPageState extends State<LoginPage> {
       message(tr(
         'Enter email and a password of at least 6 characters',
         'ای میل اور کم از کم 6 حروف کا پاس ورڈ درج کریں',
-      ));
-      return;
-    }
-
-    if (enteredEmail == adminEmail.toLowerCase()) {
-      message(tr(
-        'This email is reserved for Admin',
-        'یہ ای میل ایڈمن کے لیے مخصوص ہے',
       ));
       return;
     }
