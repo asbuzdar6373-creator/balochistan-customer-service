@@ -785,6 +785,69 @@ class _AdminCatalogTabState extends State<AdminCatalogTab> {
   final db = FirebaseFirestore.instance;
   final storage = FirebaseStorage.instance;
 
+  @override
+  void initState() {
+    super.initState();
+    _seedMissingCatalogItems();
+  }
+
+  // The original customer catalog was hard-coded. Copy only missing entries
+  // into Firestore so the admin can manage those same products. Never overwrite
+  // products/categories that are already present in the shop database.
+  Future<void> _seedMissingCatalogItems() async {
+    try {
+      final categorySnapshot = await db.collection('categories').get();
+      final existingCategoryNames = categorySnapshot.docs
+          .map((doc) => (doc.data()['name'] ?? '').toString().trim().toLowerCase())
+          .where((name) => name.isNotEmpty)
+          .toSet();
+
+      for (var i = 0; i < categories.length; i++) {
+        final category = categories[i];
+        if (existingCategoryNames.contains(category.toLowerCase())) continue;
+        final categoryProducts = products.where((p) => p.category == category);
+        final image = categoryProducts.isEmpty ? '' : categoryProducts.first.imageUrl;
+        await db.collection('categories').doc('initial_category_$i').set({
+          'name': category,
+          'imageUrl': image,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+        existingCategoryNames.add(category.toLowerCase());
+      }
+
+      final productSnapshot = await db.collection('products').get();
+      final existingProducts = productSnapshot.docs.map((doc) {
+        final data = doc.data();
+        return '${(data['name'] ?? '').toString().trim().toLowerCase()}|'
+            '${(data['category'] ?? '').toString().trim().toLowerCase()}';
+      }).toSet();
+
+      for (var i = 0; i < products.length; i++) {
+        final product = products[i];
+        final key = '${product.name.trim().toLowerCase()}|'
+            '${product.category.trim().toLowerCase()}';
+        if (existingProducts.contains(key)) continue;
+        await db.collection('products').doc('initial_product_$i').set({
+          'name': product.name,
+          'category': product.category,
+          'price': product.price,
+          'description': '',
+          'imageUrl': product.imageUrl,
+          'imageUrls': [product.imageUrl],
+          'available': true,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+        existingProducts.add(key);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Catalog setup failed: $e')),
+        );
+      }
+    }
+  }
+
   Future<String?> uploadOne(ImageSource source, String folder) async {
     final file = await ImagePicker().pickImage(source: source, imageQuality: 82, maxWidth: 1600);
     if (file == null) return null;
