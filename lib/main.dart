@@ -260,15 +260,24 @@ class LanguageButton extends StatelessWidget {
 
 // ADMIN ACCESS IS VERIFIED FROM FIRESTORE USING THE SIGNED-IN USER UID.
 Future<bool> isAuthorizedAdmin(User user) async {
-  final adminDoc = await FirebaseFirestore.instance
-      .collection('admins')
-      .doc(user.uid)
-      .get();
+  try {
+    final adminDoc = await FirebaseFirestore.instance
+        .collection('admins')
+        .doc(user.uid)
+        .get();
 
-  final role = adminDoc.data()?['role'];
-  return adminDoc.exists &&
-      role is String &&
-      role.trim().toLowerCase() == 'admin';
+    final role = adminDoc.data()?['role'];
+    return adminDoc.exists &&
+        role is String &&
+        role.trim().toLowerCase() == 'admin';
+  } on FirebaseException catch (e) {
+    // A customer must still be able to enter the customer app when
+    // the admins collection does not grant them read access.
+    // Admin access remains denied unless the admin document is readable
+    // and explicitly contains role: "admin".
+    if (e.code == 'permission-denied') return false;
+    rethrow;
+  }
 }
 
 // AUTH GATE: ADMIN AND CUSTOMER ROUTING
