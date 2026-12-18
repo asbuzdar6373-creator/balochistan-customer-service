@@ -812,7 +812,36 @@ class _AdminCatalogTabState extends State<AdminCatalogTab> {
 
       for (final name in categories) {
         if (!existingCategoryNames.contains(name.toLowerCase())) {
-          final id = name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_').replaceAll(RegExp(r'^_|_
+          final id = name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_').replaceAll(RegExp(r'^_+|_+$'), '');
+          batch.set(db.collection('categories').doc(id), {
+            'name': name,
+            'imageUrl': categoryImages[name] ?? '',
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+        }
+      }
+
+      for (final p in products) {
+        if (!existingProductNames.contains(p.name.toLowerCase())) {
+          final id = p.name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_').replaceAll(RegExp(r'^_+|_+$'), '');
+          batch.set(db.collection('products').doc(id), {
+            'name': p.name,
+            'category': p.category,
+            'price': p.price,
+            'description': '',
+            'imageUrls': [p.imageUrl],
+            'imageUrl': p.imageUrl,
+            'available': true,
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+        }
+      }
+      await batch.commit();
+    } catch (e) {
+      debugPrint('Default catalog setup failed: $e');
+    }
+  }
+
   Future<String?> uploadOne(ImageSource source, String folder) async {
     final file = await ImagePicker().pickImage(source: source, imageQuality: 82, maxWidth: 1600);
     if (file == null) return null;
@@ -2801,7 +2830,36 @@ class _SupportChatPageState extends State<SupportChatPage> {
 
       for (final p in products) {
         if (!existingProductNames.contains(p.name.toLowerCase())) {
-          final id = p.name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_').replaceAll(RegExp(r'^_|_
+          final id = name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_').replaceAll(RegExp(r'^_+|_+$'), '');
+          batch.set(db.collection('categories').doc(id), {
+            'name': name,
+            'imageUrl': categoryImages[name] ?? '',
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+        }
+      }
+
+      for (final p in products) {
+        if (!existingProductNames.contains(p.name.toLowerCase())) {
+          final id = p.name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_').replaceAll(RegExp(r'^_+|_+$'), '');
+          batch.set(db.collection('products').doc(id), {
+            'name': p.name,
+            'category': p.category,
+            'price': p.price,
+            'description': '',
+            'imageUrls': [p.imageUrl],
+            'imageUrl': p.imageUrl,
+            'available': true,
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+        }
+      }
+      await batch.commit();
+    } catch (e) {
+      debugPrint('Default catalog setup failed: $e');
+    }
+  }
+
   Future<String?> uploadOne(ImageSource source, String folder) async {
     final file = await ImagePicker().pickImage(source: source, imageQuality: 82, maxWidth: 1600);
     if (file == null) return null;
