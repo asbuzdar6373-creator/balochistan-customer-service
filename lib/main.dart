@@ -1152,6 +1152,7 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   int selectedTab = 0;
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   final Map<Product, int> cart = {};
 
   int get cartCount => cart.values.fold(0, (a, b) => a + b);
@@ -1266,7 +1267,7 @@ class _MainScreenState extends State<MainScreen> {
         onAdd: addProduct,
         onDecrease: decreaseProduct,
         onCategoryTap: openCategory,
-        onMenuTap: () => Scaffold.of(context).openDrawer(),
+        onMenuTap: () => _scaffoldKey.currentState?.openDrawer(),
       ),
       CartPage(
         cart: cart,
@@ -1305,6 +1306,7 @@ class _MainScreenState extends State<MainScreen> {
     ];
 
     return Scaffold(
+      key: _scaffoldKey,
       drawer: Drawer(
         child: SafeArea(
           child: ListView(
