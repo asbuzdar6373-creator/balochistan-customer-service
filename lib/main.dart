@@ -1271,6 +1271,7 @@ class _MainScreenState extends State<MainScreen> {
       const RepairPage(),
       const UCPage(),
       const SupportPage(),
+      const CustomerProfilePage(),
     ];
 
     final labels = [
@@ -1280,6 +1281,7 @@ class _MainScreenState extends State<MainScreen> {
       tr('Repair', 'مرمت'),
       tr('PUBG UC', 'پب جی یو سی'),
       tr('Support', 'سپورٹ'),
+      tr('Profile', 'پروفائل'),
     ];
 
     final icons = [
@@ -1289,6 +1291,7 @@ class _MainScreenState extends State<MainScreen> {
       Icons.build_circle_outlined,
       Icons.sports_esports_outlined,
       Icons.support_agent,
+      Icons.person_outline,
     ];
 
     return Scaffold(
@@ -1299,7 +1302,7 @@ class _MainScreenState extends State<MainScreen> {
         selectedIndex: selectedTab,
         onDestinationSelected: (i) => setState(() => selectedTab = i),
         destinations: List.generate(
-          6,
+          7,
           (i) => NavigationDestination(
             icon: i == 1
                 ? Badge(
@@ -2754,6 +2757,293 @@ class OrdersPage extends StatelessWidget {
       ),
     );
   }
+}
+
+
+// CUSTOMER PROFILE MENU AND ACCOUNT FEATURES
+class CustomerProfilePage extends StatelessWidget {
+  const CustomerProfilePage({super.key});
+
+  void open(BuildContext context, Widget page) {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+  }
+
+  Widget menuTile(BuildContext context, IconData icon, String title, Widget page) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 9),
+      child: ListTile(
+        leading: Icon(icon, color: primaryColor),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => open(context, page),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final user = FirebaseAuth.instance.currentUser;
+    return Scaffold(
+      appBar: AppBar(title: Text(tr('My Profile', 'میرا پروفائل'))),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [primaryColor, Color(0xFF087F70)]),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Column(children: [
+              const CircleAvatar(radius: 34, backgroundColor: Colors.white,
+                child: Icon(Icons.person, size: 42, color: primaryColor)),
+              const SizedBox(height: 10),
+              Text(tr('Welcome', 'خوش آمدید'), style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
+              Text(user?.email ?? '', style: const TextStyle(color: Colors.white70)),
+              const SizedBox(height: 14),
+              Container(width: double.infinity, padding: const EdgeInsets.all(13),
+                decoration: BoxDecoration(color: Colors.white.withOpacity(.16), borderRadius: BorderRadius.circular(12)),
+                child: Text(tr('Your Trust, Our Priority', 'آپ کا اعتماد، ہماری ترجیح'),
+                  textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
+            ]),
+          ),
+          const SizedBox(height: 18),
+          menuTile(context, Icons.receipt_long, tr('My Orders', 'میرے آرڈرز'), const OrdersPage()),
+          menuTile(context, Icons.account_balance_wallet_outlined, tr('My Wallet', 'میرا والٹ'), const WalletPage()),
+          menuTile(context, Icons.favorite_border, tr('Wishlist', 'پسندیدہ اشیاء'), const WishlistPage()),
+          menuTile(context, Icons.support_agent, tr('Customer Care', 'کسٹمر کیئر'), const SupportPage()),
+          menuTile(context, Icons.build_circle_outlined, tr('Repair Request', 'مرمت کی درخواست'), const RepairPage()),
+          menuTile(context, Icons.track_changes, tr('Track Request', 'درخواست ٹریک کریں'), const TrackRequestsPage()),
+          menuTile(context, Icons.sports_esports, tr('PUBG UC', 'پب جی یو سی'), const UCPage()),
+          menuTile(context, Icons.settings_outlined, tr('Settings', 'ترتیبات'), const CustomerSettingsPage()),
+          menuTile(context, Icons.info_outline, tr('About App', 'ایپ کے بارے میں'), const AboutAppPage()),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: () => FirebaseAuth.instance.signOut(),
+            icon: const Icon(Icons.logout),
+            label: Text(tr('Logout', 'لاگ آؤٹ')),
+            style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class WalletPage extends StatelessWidget {
+  const WalletPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return const Scaffold(body: Center(child: Text('Please sign in')));
+    return Scaffold(
+      appBar: AppBar(title: Text(tr('My Wallet', 'میرا والٹ'))),
+      body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+        stream: FirebaseFirestore.instance.collection('wallets').doc(uid).snapshots(),
+        builder: (context, snapshot) {
+          final data = snapshot.data?.data() ?? {};
+          final balance = (data['balance'] as num?)?.toDouble() ?? 0;
+          return ListView(padding: const EdgeInsets.all(16), children: [
+            Container(padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(gradient: const LinearGradient(colors: [primaryColor, accentColor]), borderRadius: BorderRadius.circular(18)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(tr('Available Balance', 'موجودہ بیلنس'), style: const TextStyle(color: Colors.white70)),
+                const SizedBox(height: 8),
+                Text('Rs. ${balance.toStringAsFixed(0)}', style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.bold)),
+              ]),
+            ),
+            const SizedBox(height: 18),
+            Text(tr('Wallet Activity', 'والٹ کی سرگرمیاں'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              stream: FirebaseFirestore.instance.collection('wallets').doc(uid).collection('transactions').orderBy('createdAt', descending: true).limit(50).snapshots(),
+              builder: (context, tx) {
+                if (tx.hasError) return Padding(padding: const EdgeInsets.all(12), child: Text(tr('Wallet history is not available yet.', 'والٹ کی ہسٹری ابھی دستیاب نہیں۔')));
+                if (tx.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+                final docs = tx.data?.docs ?? [];
+                if (docs.isEmpty) return Padding(padding: const EdgeInsets.all(12), child: Text(tr('No wallet transactions yet. Balance is managed by the shop admin.', 'ابھی کوئی ٹرانزیکشن نہیں۔ بیلنس دکان کا ایڈمن منظم کرے گا۔')));
+                return Column(children: docs.map((d) {
+                  final v=d.data();
+                  return Card(child: ListTile(
+                    leading: const Icon(Icons.account_balance_wallet, color: primaryColor),
+                    title: Text((v['title'] ?? v['description'] ?? 'Wallet transaction').toString()),
+                    subtitle: Text((v['createdAt'] is Timestamp) ? (v['createdAt'] as Timestamp).toDate().toString().split('.').first : ''),
+                    trailing: Text('Rs. ${v['amount'] ?? 0}'),
+                  ));
+                }).toList());
+              },
+            ),
+          ]);
+        },
+      ),
+    );
+  }
+}
+
+class WishlistPage extends StatelessWidget {
+  const WishlistPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return const Scaffold(body: Center(child: Text('Please sign in')));
+    final ref = FirebaseFirestore.instance.collection('users').doc(uid).collection('wishlist');
+    return Scaffold(
+      appBar: AppBar(title: Text(tr('Wishlist', 'پسندیدہ اشیاء'))),
+      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: ref.snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.hasError) return Center(child: Text(tr('Wishlist could not load. Check Firestore rules.', 'پسندیدہ اشیاء لوڈ نہیں ہو سکیں۔')));
+          if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+          final docs = snapshot.data?.docs ?? [];
+          return ListView(
+            padding: const EdgeInsets.all(12),
+            children: [
+              Text(tr('Add accessories to your wishlist', 'اپنی پسندیدہ اشیاء شامل کریں'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+              ...products.map((p) {
+                final id = Uri.encodeComponent('${p.category}_${p.name}').replaceAll('/', '_');
+                final saved = docs.any((d) => d.id == id);
+                return Card(child: ListTile(
+                  leading: const Icon(Icons.favorite, color: Colors.pink),
+                  title: Text(productName(p.name)),
+                  subtitle: Text('Rs. ${p.price.toStringAsFixed(0)}'),
+                  trailing: IconButton(
+                    icon: Icon(saved ? Icons.favorite : Icons.favorite_border, color: Colors.pink),
+                    onPressed: () async {
+                      try {
+                        if (saved) { await ref.doc(id).delete(); }
+                        else { await ref.doc(id).set({'name':p.name,'category':p.category,'price':p.price,'imageUrl':p.imageUrl,'createdAt':FieldValue.serverTimestamp()}); }
+                      } catch (e) {
+                        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Wishlist update failed: $e')));
+                      }
+                    },
+                  ),
+                ));
+              }),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class TrackRequestsPage extends StatelessWidget {
+  const TrackRequestsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return const Scaffold(body: Center(child: Text('Please sign in')));
+    return DefaultTabController(
+      length: 3,
+      child: Scaffold(
+        appBar: AppBar(title: Text(tr('Track Request', 'درخواست ٹریک کریں')),
+          bottom: TabBar(isScrollable: true, tabs: [
+            Tab(text: tr('Shop Orders', 'دکان کے آرڈرز')),
+            Tab(text: tr('Repairs', 'مرمت')),
+            const Tab(text: 'PUBG UC'),
+          ])),
+        body: TabBarView(children: [
+          _TrackedFirestoreList(collection: 'orders', uid: uid),
+          _TrackedFirestoreList(collection: 'repair_bookings', uid: uid),
+          _TrackedUCList(uid: uid),
+        ]),
+      ),
+    );
+  }
+}
+
+class _TrackedFirestoreList extends StatelessWidget {
+  final String collection, uid;
+  const _TrackedFirestoreList({required this.collection, required this.uid});
+  @override
+  Widget build(BuildContext context) => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+    stream: FirebaseFirestore.instance.collection(collection).where('userId', isEqualTo: uid).snapshots(),
+    builder: (context, snapshot) {
+      if (snapshot.hasError) return Center(child: Text(tr('Unable to load request status.', 'درخواست کی حالت لوڈ نہیں ہو سکی۔')));
+      if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+      final docs = snapshot.data?.docs ?? [];
+      if (docs.isEmpty) return Center(child: Text(tr('No requests found.', 'کوئی درخواست نہیں ملی۔')));
+      return ListView(padding: const EdgeInsets.all(12), children: docs.map((d) {
+        final data=d.data();
+        return Card(child: ListTile(
+          leading: Icon(collection == 'orders' ? Icons.shopping_bag : Icons.build, color: primaryColor),
+          title: Text(collection == 'orders' ? (data['customerName'] ?? 'Shop Order').toString() : (data['mobileModel'] ?? 'Repair Request').toString()),
+          subtitle: Text('Rs. ${data['total'] ?? data['price'] ?? '-'}'),
+          trailing: Chip(label: Text((data['status'] ?? 'Pending').toString())),
+        ));
+      }).toList());
+    },
+  );
+}
+
+class _TrackedUCList extends StatelessWidget {
+  final String uid;
+  const _TrackedUCList({required this.uid});
+  @override
+  Widget build(BuildContext context) => StreamBuilder<DatabaseEvent>(
+    stream: FirebaseDatabase.instance.ref().child('pubg_uc_orders').orderByChild('userId').equalTo(uid).onValue,
+    builder: (context, snapshot) {
+      if (snapshot.hasError) return Center(child: Text(tr('Unable to load UC status.', 'یو سی کی حالت لوڈ نہیں ہو سکی۔')));
+      if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+      final raw=snapshot.data?.snapshot.value;
+      if (raw is! Map || raw.isEmpty) return Center(child: Text(tr('No PUBG UC requests found.', 'کوئی یو سی درخواست نہیں ملی۔')));
+      return ListView(padding: const EdgeInsets.all(12), children: raw.entries.map((e) {
+        final d=Map<String,dynamic>.from(e.value as Map);
+        return Card(child: ListTile(
+          leading: const Icon(Icons.sports_esports, color: primaryColor),
+          title: Text((d['package'] ?? 'PUBG UC').toString()),
+          subtitle: Text('Player ID: ${d['playerId'] ?? ''}'),
+          trailing: Chip(label: Text((d['status'] ?? 'Pending').toString())),
+        ));
+      }).toList());
+    },
+  );
+}
+
+class CustomerSettingsPage extends StatelessWidget {
+  const CustomerSettingsPage({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(tr('Settings', 'ترتیبات'))),
+    body: ListView(children: [
+      ListTile(leading: const Icon(Icons.language, color: primaryColor),
+        title: Text(tr('App Language', 'ایپ کی زبان')),
+        subtitle: Text(urduMode.value ? 'اردو' : 'English'),
+        trailing: const LanguageButton(),
+      ),
+      ListTile(leading: const Icon(Icons.lock_outline, color: primaryColor),
+        title: Text(tr('Account Security', 'اکاؤنٹ سیکیورٹی')),
+        subtitle: Text(FirebaseAuth.instance.currentUser?.email ?? ''),
+      ),
+      ListTile(leading: const Icon(Icons.logout, color: Colors.red),
+        title: Text(tr('Logout', 'لاگ آؤٹ')),
+        onTap: () => FirebaseAuth.instance.signOut(),
+      ),
+    ]),
+  );
+}
+
+class AboutAppPage extends StatelessWidget {
+  const AboutAppPage({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(tr('About App', 'ایپ کے بارے میں'))),
+    body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(
+      mainAxisSize: MainAxisSize.min, children: [
+        const Icon(Icons.phone_android, size: 72, color: primaryColor),
+        const SizedBox(height: 14),
+        const Text('Balochistan Customer Service', textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        Text(tr('Mobile accessories, repair bookings and PUBG UC services in Quetta.', 'کوئٹہ میں موبائل لوازمات، مرمت اور پب جی یو سی سروسز۔'), textAlign: TextAlign.center),
+        const SizedBox(height: 10),
+        const Text('Version 1.0', style: TextStyle(color: mutedColor)),
+      ],
+    ))),
+  );
 }
 
 // IN-APP CUSTOMER SUPPORT CHAT
