@@ -2329,7 +2329,7 @@ class _RepairPageState extends State<RepairPage> {
         'mobileModel': model.text.trim(),
         'issue': issue.text.trim(),
         'serviceType': serviceType,
-        'userId': currentUser.uid,
+        'userId': FirebaseAuth.instance.currentUser?.uid ?? '',
         'status': 'Pending',
         'createdAt': FieldValue.serverTimestamp(),
       });
