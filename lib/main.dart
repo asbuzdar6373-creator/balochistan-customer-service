@@ -1,4 +1,5 @@
 
+import 'dart:async';
 import 'dart:io';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -2328,7 +2329,7 @@ class _RepairPageState extends State<RepairPage> {
         'mobileModel': model.text.trim(),
         'issue': issue.text.trim(),
         'serviceType': serviceType,
-        'userId': FirebaseAuth.instance.currentUser?.uid ?? '',
+        'userId': currentUser.uid,
         'status': 'Pending',
         'createdAt': FieldValue.serverTimestamp(),
       });
@@ -2532,10 +2533,17 @@ class _UCPageState extends State<UCPage> {
     setState(() => submitting = true);
 
     try {
+      final currentUser = FirebaseAuth.instance.currentUser;
+      if (currentUser == null) {
+        throw Exception('Please sign in again before submitting your UC order.');
+      }
+
+      // Stop the submit button from spinning forever if Firebase is unreachable.
       final priceDoc = await FirebaseFirestore.instance
           .collection('settings')
           .doc('pubg_uc_prices')
-          .get();
+          .get()
+          .timeout(const Duration(seconds: 15));
       final savedPrices = priceDoc.data()?['prices'];
       final price = savedPrices is Map && savedPrices[selectedPackage] is num
           ? (savedPrices[selectedPackage] as num).toDouble()
@@ -2546,7 +2554,13 @@ class _UCPageState extends State<UCPage> {
 
       // Store a compressed image directly in Realtime Database.
       // This UC upload does not use Firebase Storage.
-      final imageBytes = await selectedImage!.readAsBytes();
+      final imageFile = selectedImage!;
+      if (!await imageFile.exists()) {
+        throw Exception('Selected picture is no longer available. Please choose it again.');
+      }
+      final imageBytes = await imageFile
+          .readAsBytes()
+          .timeout(const Duration(seconds: 10));
       if (imageBytes.length > 700 * 1024) {
         throw Exception('Image is too large. Please choose a smaller picture.');
       }
@@ -2564,7 +2578,7 @@ class _UCPageState extends State<UCPage> {
         'userId': FirebaseAuth.instance.currentUser?.uid ?? '',
         'status': 'Pending',
         'createdAt': ServerValue.timestamp,
-      });
+      }).timeout(const Duration(seconds: 30));
 
       if (!mounted) return;
 
@@ -2590,7 +2604,14 @@ class _UCPageState extends State<UCPage> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('UC order failed: $e')),
+        SnackBar(
+          content: Text(
+            e is TimeoutException
+                ? 'Connection timed out. Check internet and Firebase Realtime Database rules, then try again.'
+                : 'UC order failed: $e',
+          ),
+          duration: const Duration(seconds: 7),
+        ),
       );
     } finally {
       if (mounted) setState(() => submitting = false);
