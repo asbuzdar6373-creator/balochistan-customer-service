@@ -1246,6 +1246,18 @@ class _MainScreenState extends State<MainScreen> {
     });
   }
 
+  Widget _drawerItem(BuildContext context, IconData icon, String title, Widget page) {
+    return ListTile(
+      leading: Icon(icon, color: primaryColor),
+      title: Text(title),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () {
+        Navigator.pop(context);
+        Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final pages = [
@@ -1254,6 +1266,7 @@ class _MainScreenState extends State<MainScreen> {
         onAdd: addProduct,
         onDecrease: decreaseProduct,
         onCategoryTap: openCategory,
+        onMenuTap: () => Scaffold.of(context).openDrawer(),
       ),
       CartPage(
         cart: cart,
@@ -1271,7 +1284,6 @@ class _MainScreenState extends State<MainScreen> {
       const RepairPage(),
       const UCPage(),
       const SupportPage(),
-      const CustomerProfilePage(),
     ];
 
     final labels = [
@@ -1281,7 +1293,6 @@ class _MainScreenState extends State<MainScreen> {
       tr('Repair', 'مرمت'),
       tr('PUBG UC', 'پب جی یو سی'),
       tr('Support', 'سپورٹ'),
-      tr('Profile', 'پروفائل'),
     ];
 
     final icons = [
@@ -1291,10 +1302,52 @@ class _MainScreenState extends State<MainScreen> {
       Icons.build_circle_outlined,
       Icons.sports_esports_outlined,
       Icons.support_agent,
-      Icons.person_outline,
     ];
 
     return Scaffold(
+      drawer: Drawer(
+        child: SafeArea(
+          child: ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              Container(
+                padding: const EdgeInsets.fromLTRB(18, 24, 18, 22),
+                color: primaryColor,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const CircleAvatar(
+                      radius: 30,
+                      backgroundColor: Colors.white,
+                      child: Icon(Icons.person, color: primaryColor, size: 36),
+                    ),
+                    const SizedBox(height: 12),
+                    const Text('Balochistan Customer Service',
+                      style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold)),
+                    Text(FirebaseAuth.instance.currentUser?.email ?? '',
+                      style: const TextStyle(color: Colors.white70)),
+                  ],
+                ),
+              ),
+              _drawerItem(context, Icons.receipt_long, tr('My Orders', 'میرے آرڈرز'), const OrdersPage()),
+              _drawerItem(context, Icons.account_balance_wallet_outlined, tr('My Wallet', 'میرا والٹ'), const WalletPage()),
+              _drawerItem(context, Icons.favorite_border, tr('Wishlist', 'پسندیدہ اشیاء'), const WishlistPage()),
+              _drawerItem(context, Icons.support_agent, tr('Customer Care', 'کسٹمر کیئر'), const SupportPage()),
+              _drawerItem(context, Icons.build_circle_outlined, tr('Repair Request', 'مرمت کی درخواست'), const RepairPage()),
+              _drawerItem(context, Icons.track_changes, tr('Track Request', 'درخواست ٹریک کریں'), const TrackRequestsPage()),
+              _drawerItem(context, Icons.sports_esports, tr('PUBG UC', 'پب جی یو سی'), const UCPage()),
+              _drawerItem(context, Icons.settings_outlined, tr('Settings', 'ترتیبات'), const CustomerSettingsPage()),
+              _drawerItem(context, Icons.info_outline, tr('About App', 'ایپ کے بارے میں'), const AboutAppPage()),
+              const Divider(),
+              ListTile(
+                leading: const Icon(Icons.logout, color: Colors.red),
+                title: Text(tr('Logout', 'لاگ آؤٹ'), style: const TextStyle(color: Colors.red)),
+                onTap: () => FirebaseAuth.instance.signOut(),
+              ),
+            ],
+          ),
+        ),
+      ),
       body: IndexedStack(index: selectedTab, children: pages),
       bottomNavigationBar: NavigationBar(
         backgroundColor: cardColor,
@@ -1302,7 +1355,7 @@ class _MainScreenState extends State<MainScreen> {
         selectedIndex: selectedTab,
         onDestinationSelected: (i) => setState(() => selectedTab = i),
         destinations: List.generate(
-          7,
+          6,
           (i) => NavigationDestination(
             icon: i == 1
                 ? Badge(
@@ -1391,6 +1444,7 @@ class HomePage extends StatelessWidget {
   final Map<Product, int> cart;
   final Function(Product) onAdd, onDecrease;
   final Function(String) onCategoryTap;
+  final VoidCallback onMenuTap;
 
   const HomePage({
     super.key,
@@ -1398,6 +1452,7 @@ class HomePage extends StatelessWidget {
     required this.onAdd,
     required this.onDecrease,
     required this.onCategoryTap,
+    required this.onMenuTap,
   });
 
   @override
@@ -1431,6 +1486,11 @@ class HomePage extends StatelessWidget {
                 children: [
                   Row(
                     children: [
+                      IconButton(
+                        tooltip: tr('Menu', 'مینو'),
+                        onPressed: onMenuTap,
+                        icon: const Icon(Icons.menu, color: primaryColor, size: 30),
+                      ),
                       const Icon(
                         Icons.phone_android,
                         color: primaryColor,
