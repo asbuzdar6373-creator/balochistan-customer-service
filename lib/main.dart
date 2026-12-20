@@ -1534,37 +1534,50 @@ class HomePage extends StatelessWidget {
                   const SizedBox(height: 24),
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(20),
+                    padding: const EdgeInsets.all(22),
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
-                        colors: [Color(0xFF087F70), cardColor],
+                        colors: [Color(0xFFEAF4FF), Color(0xFFD5E9FF), Colors.white],
+                        begin: AlignmentDirectional.topStart,
+                        end: AlignmentDirectional.bottomEnd,
                       ),
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(color: const Color(0xFFD6E7FA)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: primaryColor.withOpacity(0.08),
+                          blurRadius: 18,
+                          offset: const Offset(0, 7),
+                        ),
+                      ],
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          tr('Welcome!', 'خوش آمدید!'),
+                          tr('Welcome to Balochistan!', 'بلوچستان میں خوش آمدید!'),
                           style: const TextStyle(
-                            fontSize: 25,
+                            color: Color(0xFF123B70),
+                            fontSize: 23,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 9),
                         Text(
-                          tr(
-                            'Mobile Repairing & Accessories',
-                            'موبائل مرمت اور لوازمات',
+                          'Your Mobile Partner in Balochistan',
+                          style: const TextStyle(
+                            color: Color(0xFF0756B8),
+                            fontSize: 19,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 9),
                         Text(
                           tr(
-                            'Quality Service at Your Doorstep',
-                            'بہترین سروس آپ کی دہلیز پر',
+                            'Mobile Accessories • Repair • Customer Care',
+                            'موبائل لوازمات • مرمت • کسٹمر کیئر',
                           ),
-                          style: const TextStyle(color: Colors.white70),
+                          style: const TextStyle(color: Color(0xFF526783)),
                         ),
                       ],
                     ),
@@ -1672,33 +1685,35 @@ class HomePage extends StatelessWidget {
                             ),
                           ),
                         ),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            IconButton(
-                              visualDensity: VisualDensity.compact,
-                              onPressed: () => onDecrease(p),
-                              icon: const Icon(
-                                Icons.remove_circle_outline,
-                                size: 21,
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(8, 7, 8, 9),
+                          child: SizedBox(
+                            width: double.infinity,
+                            height: 38,
+                            child: ElevatedButton.icon(
+                              onPressed: () {
+                                onAdd(p);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(tr(
+                                      '${p.name} added to cart',
+                                      '${productName(p.name)} کارٹ میں شامل ہوگیا',
+                                    )),
+                                    duration: const Duration(seconds: 1),
+                                  ),
+                                );
+                              },
+                              icon: const Icon(Icons.shopping_cart_outlined, size: 17),
+                              label: Text(tr('Add to Cart', 'کارٹ میں شامل کریں')),
+                              style: ElevatedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(horizontal: 6),
+                                textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(11),
+                                ),
                               ),
                             ),
-                            Text(
-                              '$q',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            IconButton(
-                              visualDensity: VisualDensity.compact,
-                              onPressed: () => onAdd(p),
-                              icon: const Icon(
-                                Icons.add_circle,
-                                color: primaryColor,
-                                size: 21,
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
                       ],
                     ),
@@ -1916,26 +1931,32 @@ class CategoryPage extends StatelessWidget {
                                       style: const TextStyle(color: primaryColor, fontSize: 15, fontWeight: FontWeight.bold),
                                     ),
                                     const SizedBox(height: 7),
-                                    Row(
-                                      children: [
-                                        _CategoryQuantityButton(
-                                          icon: Icons.remove_rounded,
-                                          onTap: quantity > 0 ? () => onDecrease(p) : null,
-                                        ),
-                                        Expanded(
-                                          child: Center(
-                                            child: Text(
-                                              '$quantity',
-                                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                                    SizedBox(
+                                      width: double.infinity,
+                                      height: 40,
+                                      child: ElevatedButton.icon(
+                                        onPressed: () {
+                                          onAdd(p);
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            SnackBar(
+                                              content: Text(tr(
+                                                '${p.name} added to cart',
+                                                '${productName(p.name)} کارٹ میں شامل ہوگیا',
+                                              )),
+                                              duration: const Duration(seconds: 1),
                                             ),
+                                          );
+                                        },
+                                        icon: const Icon(Icons.shopping_cart_outlined, size: 17),
+                                        label: Text(tr('Add to Cart', 'کارٹ میں شامل کریں')),
+                                        style: ElevatedButton.styleFrom(
+                                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                                          textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(11),
                                           ),
                                         ),
-                                        _CategoryQuantityButton(
-                                          icon: Icons.add_rounded,
-                                          onTap: () => onAdd(p),
-                                          filled: true,
-                                        ),
-                                      ],
+                                      ),
                                     ),
                                   ],
                                 ),
