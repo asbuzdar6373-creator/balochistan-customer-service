@@ -147,6 +147,18 @@ final products = <Product>[
   Product('WiFi Router','Modem / Router',4500,routerPhoto),
   Product('Router Adapter','Modem / Router',800,chargerPhoto),
   Product('Other Accessory','Other Accessories',500,coverPhoto),
+  Product('USB-C Fast Charger 25W','Chargers',2200,chargerPhoto),
+  Product('Dual Port Charger','Chargers',1600,chargerPhoto),
+  Product('Type-C Wired Handsfree','Handsfree',650,headphonePhoto),
+  Product('ENC Bluetooth Earbuds','Handsfree',3200,headphonePhoto),
+  Product('Gaming Earbuds','Handsfree',2100,headphonePhoto),
+  Product('iPhone Silicone Cover','Mobile Covers',650,coverPhoto),
+  Product('Transparent Back Cover','Mobile Covers',450,coverPhoto),
+  Product('Shockproof Cover','Mobile Covers',900,coverPhoto),
+  Product('Power Bank 20000mAh Fast','Power Banks',6200,powerBankPhoto),
+  Product('Mini Power Bank','Power Banks',2800,powerBankPhoto),
+  Product('Braided Type-C Cable','USB Cables',500,cablePhoto),
+  Product('3-in-1 Charging Cable','USB Cables',850,cablePhoto),
 ];
 
 class BalochistanApp extends StatelessWidget {
@@ -1269,6 +1281,27 @@ class _MainScreenState extends State<MainScreen> {
         onAdd: addProduct,
         onDecrease: decreaseProduct,
         onCategoryTap: openCategory,
+        onProductTap: (product) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => ProductDetailsPage(
+                product: product,
+                onAdd: (quantity) {
+                  for (var i = 0; i < quantity; i++) {
+                    addProduct(product);
+                  }
+                },
+                onBuyNow: (quantity) {
+                  for (var i = 0; i < quantity; i++) {
+                    addProduct(product);
+                  }
+                  setState(() => selectedTab = 1);
+                },
+              ),
+            ),
+          );
+        },
         onMenuTap: () => _scaffoldKey.currentState?.openDrawer(),
       ),
       CartPage(
@@ -1448,6 +1481,7 @@ class HomePage extends StatelessWidget {
   final Map<Product, int> cart;
   final Function(Product) onAdd, onDecrease;
   final Function(String) onCategoryTap;
+  final Function(Product) onProductTap;
   final VoidCallback onMenuTap;
 
   const HomePage({
@@ -1456,6 +1490,7 @@ class HomePage extends StatelessWidget {
     required this.onAdd,
     required this.onDecrease,
     required this.onCategoryTap,
+    required this.onProductTap,
     required this.onMenuTap,
   });
 
@@ -1662,104 +1697,142 @@ class HomePage extends StatelessWidget {
               ),
             ),
           ),
-          SliverToBoxAdapter(
-            child: SizedBox(
-              height: 285,
-              child: ListView.separated(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                scrollDirection: Axis.horizontal,
-                itemCount: visibleProducts.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 12),
-                itemBuilder: (context, i) {
-                  final p = visibleProducts[i];
-                  return SizedBox(
-                    width: 175,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: cardColor,
-                        borderRadius: BorderRadius.circular(15),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: GestureDetector(
-                              onTap: () => onCategoryTap(p.category),
-                              child: SizedBox(
-                                width: double.infinity,
-                                child: Image.network(
-                                  p.imageUrl,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => const Center(
-                                    child: Icon(
-                                      Icons.image_not_supported,
-                                      size: 40,
-                                      color: mutedColor,
-                                    ),
-                                  ),
+          SliverList(
+            delegate: SliverChildBuilderDelegate(
+              (context, rowIndex) {
+                const homeRows = [
+                  'Chargers',
+                  'Handsfree',
+                  'Mobile Covers',
+                  'Power Banks',
+                  'USB Cables',
+                ];
+                final category = homeRows[rowIndex];
+                final rowProducts = visibleProducts
+                    .where((p) => p.category == category)
+                    .toList();
+                if (rowProducts.isEmpty) return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 22),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 18),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                urduMode.value
+                                    ? (categoryUrdu[category] ?? category)
+                                    : category,
+                                style: const TextStyle(
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF172033),
                                 ),
                               ),
                             ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(9, 7, 9, 2),
-                            child: Text(
-                              productName(p.name),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontWeight: FontWeight.bold),
+                            TextButton(
+                              onPressed: () => onCategoryTap(category),
+                              child: Text(tr('View All', 'سب دیکھیں')),
                             ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 9),
-                            child: Text(
-                              'Rs. ${p.price.toStringAsFixed(0)}',
-                              style: const TextStyle(
-                                color: primaryColor,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(8, 7, 8, 9),
-                            child: SizedBox(
-                              width: double.infinity,
-                              height: 38,
-                              child: ElevatedButton.icon(
-                                onPressed: () {
-                                  onAdd(p);
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(tr(
-                                        '${p.name} added to cart',
-                                        '${productName(p.name)} کارٹ میں شامل ہوگیا',
-                                      )),
-                                      duration: const Duration(seconds: 1),
-                                    ),
-                                  );
-                                },
-                                icon: const Icon(Icons.shopping_cart_outlined, size: 17),
-                                label: Text(tr('Add to Cart', 'کارٹ میں شامل کریں')),
-                                style: ElevatedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                                  textStyle: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(11),
+                          ],
+                        ),
+                      ),
+                      SizedBox(
+                        height: 282,
+                        child: ListView.separated(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          scrollDirection: Axis.horizontal,
+                          itemCount: rowProducts.length,
+                          separatorBuilder: (_, __) => const SizedBox(width: 12),
+                          itemBuilder: (context, index) {
+                            final p = rowProducts[index];
+                            return SizedBox(
+                              width: 166,
+                              child: Material(
+                                color: cardColor,
+                                borderRadius: BorderRadius.circular(16),
+                                clipBehavior: Clip.antiAlias,
+                                child: InkWell(
+                                  onTap: () => onProductTap(p),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(
+                                        child: SizedBox(
+                                          width: double.infinity,
+                                          child: Image.network(
+                                            p.imageUrl,
+                                            fit: BoxFit.cover,
+                                            errorBuilder: (_, __, ___) =>
+                                                const Center(
+                                              child: Icon(
+                                                Icons.image_not_supported,
+                                                size: 38,
+                                                color: mutedColor,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      Padding(
+                                        padding: const EdgeInsets.fromLTRB(9, 8, 9, 2),
+                                        child: Text(
+                                          productName(p.name),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ),
+                                      Padding(
+                                        padding: const EdgeInsets.symmetric(horizontal: 9),
+                                        child: Text(
+                                          'Rs. ${p.price.toStringAsFixed(0)}',
+                                          style: const TextStyle(
+                                            color: primaryColor,
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 15,
+                                          ),
+                                        ),
+                                      ),
+                                      Padding(
+                                        padding: const EdgeInsets.fromLTRB(8, 6, 8, 9),
+                                        child: SizedBox(
+                                          width: double.infinity,
+                                          height: 36,
+                                          child: ElevatedButton.icon(
+                                            onPressed: () => onAdd(p),
+                                            icon: const Icon(
+                                              Icons.add_shopping_cart,
+                                              size: 16,
+                                            ),
+                                            label: Text(
+                                              tr('Add to Cart', 'کارٹ میں شامل کریں'),
+                                              style: const TextStyle(fontSize: 11),
+                                            ),
+                                            style: ElevatedButton.styleFrom(
+                                              padding: const EdgeInsets.symmetric(horizontal: 4),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
-                            ),
-                          ),
-                        ],
+                            );
+                          },
+                        ),
                       ),
-                    ),
-                  );
-                },
-              ),
+                    ],
+                  ),
+                );
+              },
+              childCount: 5,
             ),
           ),
           const SliverToBoxAdapter(child: SizedBox(height: 25)),
@@ -1767,6 +1840,203 @@ class HomePage extends StatelessWidget {
       ),
     );
       },
+    );
+  }
+}
+
+
+// DARAZ-STYLE PRODUCT DETAILS PAGE
+class ProductDetailsPage extends StatefulWidget {
+  final Product product;
+  final ValueChanged<int> onAdd;
+  final ValueChanged<int> onBuyNow;
+
+  const ProductDetailsPage({
+    super.key,
+    required this.product,
+    required this.onAdd,
+    required this.onBuyNow,
+  });
+
+  @override
+  State<ProductDetailsPage> createState() => _ProductDetailsPageState();
+}
+
+class _ProductDetailsPageState extends State<ProductDetailsPage> {
+  int quantity = 1;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.product;
+    return Scaffold(
+      backgroundColor: bgColor,
+      appBar: AppBar(
+        title: Text(tr('Product Details', 'پروڈکٹ کی تفصیل')),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.shopping_cart_outlined),
+            onPressed: () => Navigator.pop(context),
+          ),
+        ],
+      ),
+      body: ListView(
+        children: [
+          Container(
+            height: 310,
+            color: Colors.white,
+            child: Image.network(
+              p.imageUrl,
+              fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) => const Center(
+                child: Icon(Icons.image_not_supported, size: 70, color: mutedColor),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
+            child: Text(
+              productName(p.name),
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Rs. ${p.price.toStringAsFixed(0)}',
+                    style: const TextStyle(
+                      color: primaryColor,
+                      fontSize: 27,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFDDF7E8),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    tr('✓ In Stock', '✓ دستیاب ہے'),
+                    style: const TextStyle(
+                      color: Color(0xFF147A43),
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(18),
+            child: Text(
+              tr(
+                '${p.name} – quality ${p.category.toLowerCase()} available from Balochistan Customer Service. Contact the shop for model, colour and compatibility details.',
+                '${productName(p.name)} – معیاری ${categoryUrdu[p.category] ?? p.category}۔ ماڈل، رنگ اور مطابقت کی تفصیل کے لیے دکان سے رابطہ کریں۔',
+              ),
+              style: const TextStyle(fontSize: 16, height: 1.5),
+            ),
+          ),
+          Container(
+            margin: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: const Color(0xFFEAF1FB),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Column(
+              children: [
+                _detailRow(Icons.category_outlined, tr('Category', 'کیٹیگری'), urduMode.value ? (categoryUrdu[p.category] ?? p.category) : p.category),
+                const Divider(height: 20),
+                _detailRow(Icons.verified_outlined, tr('Quality', 'کوالٹی'), tr('Shop checked product', 'دکان سے چیک شدہ پروڈکٹ')),
+                const Divider(height: 20),
+                _detailRow(Icons.local_shipping_outlined, tr('Delivery', 'ڈیلیوری'), tr('Shop Pickup / Home Delivery', 'دکان سے وصول کریں / گھر ڈیلیوری')),
+                const Divider(height: 20),
+                _detailRow(Icons.support_agent, tr('Support', 'سپورٹ'), tr('Shop customer support', 'دکان کی کسٹمر سپورٹ')),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 20, 18, 8),
+            child: Row(
+              children: [
+                Text(tr('Quantity', 'تعداد'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                const Spacer(),
+                IconButton(
+                  onPressed: quantity > 1 ? () => setState(() => quantity--) : null,
+                  icon: const Icon(Icons.remove_circle_outline, color: primaryColor),
+                ),
+                Text('$quantity', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                IconButton(
+                  onPressed: () => setState(() => quantity++),
+                  icon: const Icon(Icons.add_circle_outline, color: primaryColor),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      widget.onAdd(quantity);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(tr('Added to cart', 'کارٹ میں شامل ہوگیا'))),
+                      );
+                    },
+                    icon: const Icon(Icons.shopping_cart_outlined),
+                    label: Text(tr('Add to Cart', 'کارٹ میں شامل کریں')),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      widget.onBuyNow(quantity);
+                      Navigator.pop(context);
+                    },
+                    icon: const Icon(Icons.flash_on),
+                    label: Text(tr('Buy Now', 'ابھی خریدیں')),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            margin: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+            padding: const EdgeInsets.all(13),
+            decoration: BoxDecoration(
+              color: const Color(0xFFDCEBFF),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Center(
+              child: Text(
+                tr('Shop Pickup  |  Home Delivery', 'دکان سے وصول کریں  |  گھر ڈیلیوری'),
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _detailRow(IconData icon, String label, String value) {
+    return Row(
+      children: [
+        Icon(icon, color: primaryColor),
+        const SizedBox(width: 10),
+        Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
+        const Spacer(),
+        Flexible(
+          child: Text(value, textAlign: TextAlign.end),
+        ),
+      ],
     );
   }
 }
