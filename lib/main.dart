@@ -48,6 +48,7 @@ class Product {
   int get hashCode => Object.hash(name, category);
 }
 
+const quettaBannerPhoto = 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c6/Quetta_Fort_Mirri.jpg/1280px-Quetta_Fort_Mirri.jpg';
 const chargerPhoto = 'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=500';
 const headphonePhoto = 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500';
 const cablePhoto = 'https://images.unsplash.com/photo-1615526675159-e248c3021d3f?w=500';
@@ -1534,50 +1535,84 @@ class HomePage extends StatelessWidget {
                   const SizedBox(height: 24),
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(22),
+                    height: 190,
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFEAF4FF), Color(0xFFD5E9FF), Colors.white],
-                        begin: AlignmentDirectional.topStart,
-                        end: AlignmentDirectional.bottomEnd,
-                      ),
-                      borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: const Color(0xFFD6E7FA)),
+                      borderRadius: BorderRadius.circular(24),
                       boxShadow: [
                         BoxShadow(
-                          color: primaryColor.withOpacity(0.08),
-                          blurRadius: 18,
-                          offset: const Offset(0, 7),
+                          color: primaryColor.withOpacity(0.18),
+                          blurRadius: 20,
+                          offset: const Offset(0, 8),
                         ),
                       ],
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    clipBehavior: Clip.antiAlias,
+                    child: Stack(
+                      fit: StackFit.expand,
                       children: [
-                        Text(
-                          tr('Welcome to Balochistan!', 'بلوچستان میں خوش آمدید!'),
-                          style: const TextStyle(
-                            color: Color(0xFF123B70),
-                            fontSize: 23,
-                            fontWeight: FontWeight.bold,
+                        Image.network(
+                          quettaBannerPhoto,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Container(
+                            decoration: const BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [Color(0xFF073B83), Color(0xFF1687E8)],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 9),
-                        Text(
-                          'Your Mobile Partner in Balochistan',
-                          style: const TextStyle(
-                            color: Color(0xFF0756B8),
-                            fontSize: 19,
-                            fontWeight: FontWeight.w800,
+                        Container(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                const Color(0xFF062B68).withOpacity(0.92),
+                                const Color(0xFF0756B8).withOpacity(0.58),
+                                Colors.transparent,
+                              ],
+                              begin: Alignment.centerLeft,
+                              end: Alignment.centerRight,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 9),
-                        Text(
-                          tr(
-                            'Mobile Accessories • Repair • Customer Care',
-                            'موبائل لوازمات • مرمت • کسٹمر کیئر',
+                          padding: const EdgeInsets.all(20),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                tr('Balochistan Customer Service', 'بلوچستان کسٹمر سروس'),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 21,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                              const SizedBox(height: 7),
+                              const Text(
+                                'Your Mobile Partner in Balochistan',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 9),
+                              Row(
+                                children: [
+                                  const Icon(Icons.location_on, color: Colors.white, size: 17),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    tr('Quetta, Balochistan', 'کوئٹہ، بلوچستان'),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
                           ),
-                          style: const TextStyle(color: Color(0xFF526783)),
                         ),
                       ],
                     ),
