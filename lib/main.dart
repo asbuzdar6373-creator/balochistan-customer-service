@@ -3159,67 +3159,117 @@ class _UCPageState extends State<UCPage> {
 }
 
 // ORDERS PAGE
-
 class OrdersPage extends StatelessWidget {
   const OrdersPage({super.key});
 
   @override
   Widget build(BuildContext context) {
     final userId = FirebaseAuth.instance.currentUser?.uid;
+    if (userId == null) {
+      return Scaffold(
+        appBar: AppBar(title: Text(tr('My Orders', 'میرے آرڈرز'))),
+        body: Center(child: Text(tr('Please sign in to view your orders.', 'اپنے آرڈرز دیکھنے کے لیے لاگ ان کریں۔'))),
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(title: Text(tr('My Orders', 'میرے آرڈرز'))),
-      body: StreamBuilder<QuerySnapshot>(
+      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        // Do not combine where(userId) with orderBy(createdAt): that can
+        // require a composite index and make the customer list appear empty.
         stream: FirebaseFirestore.instance
             .collection('orders')
             .where('userId', isEqualTo: userId)
-            .orderBy('createdAt', descending: true)
-            .limit(50)
+            .limit(100)
             .snapshots(),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return Center(
-              child: Text(
-                tr('Unable to load orders', 'آرڈرز لوڈ نہیں ہو سکے'),
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Text(
+                  '${tr('Unable to load orders', 'آرڈرز لوڈ نہیں ہو سکے')}\n${snapshot.error}',
+                  textAlign: TextAlign.center,
+                ),
               ),
             );
           }
-
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
 
-          if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-            return Center(
-              child: Text(tr('No orders found', 'کوئی آرڈر نہیں ملا')),
-            );
+          final docs = snapshot.data?.docs.toList() ?? [];
+          docs.sort((a, b) {
+            final av = a.data()['createdAt'];
+            final bv = b.data()['createdAt'];
+            final at = av is Timestamp ? av.millisecondsSinceEpoch : 0;
+            final bt = bv is Timestamp ? bv.millisecondsSinceEpoch : 0;
+            return bt.compareTo(at);
+          });
+
+          if (docs.isEmpty) {
+            return Center(child: Text(tr('No orders found', 'کوئی آرڈر نہیں ملا')));
           }
 
-          return ListView(
+          return ListView.builder(
             padding: const EdgeInsets.all(16),
-            children: snapshot.data!.docs.map((doc) {
-              final data = doc.data() as Map<String, dynamic>;
+            itemCount: docs.length,
+            itemBuilder: (context, index) {
+              final data = docs[index].data();
+              final rawItems = data['items'];
+              final items = rawItems is List ? rawItems : const [];
+              final itemLines = items.map((item) {
+                if (item is Map) {
+                  final name = (item['product'] ?? item['name'] ?? 'Product').toString();
+                  final qty = item['quantity'] ?? 1;
+                  final price = item['price'] ?? 0;
+                  return '$name  × $qty  —  Rs. $price';
+                }
+                return item.toString();
+              }).join('\n');
+              final status = (data['status'] ?? 'Pending').toString();
 
               return Card(
                 color: cardColor,
-                child: ListTile(
-                  leading: const Icon(
-                    Icons.shopping_bag,
-                    color: primaryColor,
+                margin: const EdgeInsets.only(bottom: 12),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(Icons.shopping_bag, color: primaryColor),
+                          const SizedBox(width: 9),
+                          Expanded(
+                            child: Text(
+                              (data['customerName'] ?? tr('Customer Order', 'کسٹمر آرڈر')).toString(),
+                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                            ),
+                          ),
+                          Chip(label: Text(status)),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      if (itemLines.isNotEmpty) Text(itemLines),
+                      const SizedBox(height: 8),
+                      Text('${tr('Phone', 'فون')}: ${data['phone'] ?? ''}'),
+                      Text('${tr('Address', 'پتہ')}: ${data['address'] ?? ''}'),
+                      Text('${tr('Delivery', 'ڈیلیوری')}: ${data['deliveryType'] ?? '-'}'),
+                      Text('${tr('Payment', 'ادائیگی')}: ${data['paymentMethod'] ?? '-'}'),
+                      const Divider(),
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: Text(
+                          'Rs. ${data['total'] ?? 0}',
+                          style: const TextStyle(color: primaryColor, fontSize: 18, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ],
                   ),
-                  title: Text(data['customerName'] ?? 'Customer'),
-                  subtitle: Text(
-                    '${tr('Phone', 'فون')}: ${data['phone'] ?? ''}\n'
-                    '${tr('Status', 'حیثیت')}: ${data['status'] ?? 'Pending'}',
-                  ),
-                  trailing: Text(
-                    'Rs. ${data['total'] ?? 0}',
-                    style: const TextStyle(color: primaryColor),
-                  ),
-                  isThreeLine: true,
                 ),
               );
-            }).toList(),
+            },
           );
         },
       ),
