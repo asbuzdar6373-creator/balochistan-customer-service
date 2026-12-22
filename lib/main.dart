@@ -13,6 +13,12 @@ import 'package:url_launcher/url_launcher.dart';
 
 final ValueNotifier<bool> urduMode = ValueNotifier(false);
 
+// Use the shop's actual Asia Southeast 1 Realtime Database instance.
+FirebaseDatabase get appRealtimeDatabase => FirebaseDatabase.instanceFor(
+  app: Firebase.app(),
+  databaseURL: 'https://balochistan-customer-service-default-rtdb.asia-southeast1.firebasedatabase.app',
+);
+
 String tr(String en, String ur) => urduMode.value ? ur : en;
 
 Future<void> main() async {
@@ -701,13 +707,13 @@ class AdminUCOrdersTab extends StatelessWidget {
   const AdminUCOrdersTab({super.key});
 
   Future<void> _setStatus(String id, String status) async {
-    await FirebaseDatabase.instance.ref().child('pubg_uc_orders').child(id)
+    await appRealtimeDatabase.ref().child('pubg_uc_orders').child(id)
         .update({'status': status, 'updatedAt': ServerValue.timestamp});
   }
 
   @override
   Widget build(BuildContext context) {
-    final ref = FirebaseDatabase.instance.ref().child('pubg_uc_orders');
+    final ref = appRealtimeDatabase.ref().child('pubg_uc_orders');
     return StreamBuilder<DatabaseEvent>(
       stream: ref.orderByChild('createdAt').onValue,
       builder: (context, snapshot) {
@@ -2873,7 +2879,7 @@ class _UCPageState extends State<UCPage> {
           : (defaultUCPrices[selectedPackage] ?? 0);
 
       final orderRef =
-          FirebaseDatabase.instance.ref().child('pubg_uc_orders').push();
+          appRealtimeDatabase.ref().child('pubg_uc_orders').push();
 
       // Store a compressed image directly in Realtime Database.
       // This UC upload does not use Firebase Storage.
@@ -3390,7 +3396,7 @@ class _TrackedUCList extends StatelessWidget {
   const _TrackedUCList({required this.uid});
   @override
   Widget build(BuildContext context) => StreamBuilder<DatabaseEvent>(
-    stream: FirebaseDatabase.instance.ref().child('pubg_uc_orders').orderByChild('userId').equalTo(uid).onValue,
+    stream: appRealtimeDatabase.ref().child('pubg_uc_orders').orderByChild('userId').equalTo(uid).onValue,
     builder: (context, snapshot) {
       if (snapshot.hasError) return Center(child: Text(tr('Unable to load UC status.', 'یو سی کی حالت لوڈ نہیں ہو سکی۔')));
       if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
