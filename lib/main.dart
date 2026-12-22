@@ -868,21 +868,53 @@ class _AdminCatalogTabState extends State<AdminCatalogTab> {
     }
   }
 
+  // Upload image bytes and obtain the URL from the completed upload snapshot.
+  // This avoids looking up a stale/non-existent object reference after upload.
+  Future<String> _uploadCatalogImage(XFile file, String folder) async {
+    final bytes = await file.readAsBytes();
+    if (bytes.isEmpty) {
+      throw Exception('Selected image is empty. Please choose another picture.');
+    }
+
+    final extension = file.name.contains('.')
+        ? file.name.split('.').last.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '')
+        : 'jpg';
+    final safeExtension = extension.isEmpty ? 'jpg' : extension;
+    final fileName =
+        '${DateTime.now().microsecondsSinceEpoch}_${safeExtension.hashCode.abs()}.$safeExtension';
+    final ref = storage.ref().child('catalog/$folder/$fileName');
+
+    final metadata = SettableMetadata(
+      contentType: safeExtension == 'png'
+          ? 'image/png'
+          : (safeExtension == 'webp' ? 'image/webp' : 'image/jpeg'),
+    );
+    final snapshot = await ref.putData(bytes, metadata);
+    if (snapshot.state != TaskState.success) {
+      throw Exception('Firebase Storage upload did not complete successfully.');
+    }
+    return await snapshot.ref.getDownloadURL();
+  }
+
   Future<String?> uploadOne(ImageSource source, String folder) async {
-    final file = await ImagePicker().pickImage(source: source, imageQuality: 82, maxWidth: 1600);
+    final file = await ImagePicker().pickImage(
+      source: source,
+      imageQuality: 82,
+      maxWidth: 1600,
+    );
     if (file == null) return null;
-    final ref = storage.ref().child('catalog/$folder/${DateTime.now().microsecondsSinceEpoch}_${file.name}');
-    await ref.putFile(File(file.path));
-    return ref.getDownloadURL();
+    return _uploadCatalogImage(file, folder);
   }
 
   Future<List<String>> uploadMany(List<String> old) async {
-    final files = await ImagePicker().pickMultiImage(imageQuality: 82, maxWidth: 1600);
+    final files = await ImagePicker().pickMultiImage(
+      imageQuality: 82,
+      maxWidth: 1600,
+    );
     final result = <String>[...old];
     for (final file in files) {
-      final ref = storage.ref().child('catalog/products/${DateTime.now().microsecondsSinceEpoch}_${file.name}');
-      await ref.putFile(File(file.path));
-      result.add(await ref.getDownloadURL());
+      final url = await _uploadCatalogImage(file, 'products');
+      result.add(url);
     }
     return result;
   }
