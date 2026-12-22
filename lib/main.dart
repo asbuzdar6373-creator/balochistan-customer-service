@@ -7,8 +7,8 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_database/firebase_database.dart';
-import 'package:firebase_storage/firebase_storage.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:image/image.dart' as img;
 import 'package:url_launcher/url_launcher.dart';
 
 final ValueNotifier<bool> urduMode = ValueNotifier(false);
@@ -20,6 +20,35 @@ FirebaseDatabase get appRealtimeDatabase => FirebaseDatabase.instanceFor(
 );
 
 String tr(String en, String ur) => urduMode.value ? ur : en;
+
+/// Catalog images are stored as compact data URIs in Firestore so the app
+/// does not require Cloud Storage or a paid Firebase plan.
+ImageProvider<Object> catalogImageProvider(String source) {
+  if (source.startsWith('data:image/')) {
+    try {
+      final comma = source.indexOf(',');
+      if (comma >= 0) return MemoryImage(base64Decode(source.substring(comma + 1)));
+    } catch (_) {}
+  }
+  return NetworkImage(source);
+}
+
+Widget catalogImage(
+  String source, {
+  double? height,
+  double? width,
+  BoxFit? fit,
+  ImageErrorWidgetBuilder? errorBuilder,
+}) {
+  final provider = catalogImageProvider(source);
+  if (source.startsWith('data:image/')) {
+    return Image(image: provider, height: height, width: width, fit: fit,
+      errorBuilder: errorBuilder);
+  }
+  return catalogImage(source, height: height, width: width, fit: fit,
+    errorBuilder: errorBuilder);
+}
+
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -873,32 +902,28 @@ class _AdminCatalogTabState extends State<AdminCatalogTab> {
     }
   }
 
-  // Upload image bytes and obtain the URL from the completed upload snapshot.
-  // This avoids looking up a stale/non-existent object reference after upload.
+  // Compress catalog photos and store small base64 data URIs in Firestore.
+  // Each photo is capped to keep product documents below Firestore's 1 MiB limit.
   Future<String> _uploadCatalogImage(XFile file, String folder) async {
-    final bytes = await file.readAsBytes();
-    if (bytes.isEmpty) {
-      throw Exception('Selected image is empty. Please choose another picture.');
-    }
+    final original = await file.readAsBytes();
+    final decoded = img.decodeImage(original);
+    if (decoded == null) throw Exception('This picture format could not be read. Please choose JPG or PNG.');
 
-    final extension = file.name.contains('.')
-        ? file.name.split('.').last.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '')
-        : 'jpg';
-    final safeExtension = extension.isEmpty ? 'jpg' : extension;
-    final fileName =
-        '${DateTime.now().microsecondsSinceEpoch}_${safeExtension.hashCode.abs()}.$safeExtension';
-    final ref = storage.ref().child('catalog/$folder/$fileName');
-
-    final metadata = SettableMetadata(
-      contentType: safeExtension == 'png'
-          ? 'image/png'
-          : (safeExtension == 'webp' ? 'image/webp' : 'image/jpeg'),
-    );
-    final snapshot = await ref.putData(bytes, metadata);
-    if (snapshot.state != TaskState.success) {
-      throw Exception('Firebase Storage upload did not complete successfully.');
+    var resized = decoded.width > 1000
+        ? img.copyResize(decoded, width: 1000)
+        : decoded;
+    List<int> encoded = img.encodeJpg(resized, quality: 78);
+    while (encoded.length > 180 * 1024 && resized.width > 480) {
+      resized = img.copyResize(resized, width: (resized.width * 0.82).round());
+      encoded = img.encodeJpg(resized, quality: 68);
     }
-    return await snapshot.ref.getDownloadURL();
+    if (encoded.length > 180 * 1024) {
+      encoded = img.encodeJpg(resized, quality: 48);
+    }
+    if (encoded.length > 180 * 1024) {
+      throw Exception('Picture is too large after compression. Please choose a smaller picture.');
+    }
+    return 'data:image/jpeg;base64,${base64Encode(encoded)}';
   }
 
   Future<String?> uploadOne(ImageSource source, String folder) async {
@@ -917,6 +942,7 @@ class _AdminCatalogTabState extends State<AdminCatalogTab> {
       maxWidth: 1600,
     );
     final result = <String>[...old];
+    if (result.length + files.length > 4) throw Exception('Maximum 4 pictures per product. Remove a picture first.');
     for (final file in files) {
       final url = await _uploadCatalogImage(file, 'products');
       result.add(url);
@@ -990,7 +1016,7 @@ class _AdminCatalogTabState extends State<AdminCatalogTab> {
       if (snap.hasError) return Text(tr('Could not load categories. Check Firestore rules.', 'کیٹیگریز لوڈ نہیں ہو سکیں۔'));
       final docs = snap.data?.docs ?? [];
       return Column(children: docs.map((doc) => Card(color: cardColor, child: ListTile(
-        leading: (doc.data()['imageUrl'] ?? '').toString().isEmpty ? const CircleAvatar(child: Icon(Icons.category)) : CircleAvatar(backgroundImage: NetworkImage(doc.data()['imageUrl'])),
+        leading: (doc.data()['imageUrl'] ?? '').toString().isEmpty ? const CircleAvatar(child: Icon(Icons.category)) : CircleAvatar(backgroundImage: catalogImageProvider(doc.data()['imageUrl'].toString())),
         title: Text(doc.data()['name']?.toString() ?? ''),
         trailing: Wrap(children: [
           IconButton(onPressed: () => categoryDialog(doc), icon: const Icon(Icons.edit_outlined)),
