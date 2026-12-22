@@ -950,7 +950,7 @@ class _AdminCatalogTabState extends State<AdminCatalogTab> {
       title: Text(doc == null ? tr('Add category', 'نئی کیٹیگری') : tr('Edit category', 'کیٹیگری تبدیل کریں')),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
         TextField(controller: name, decoration: InputDecoration(labelText: tr('Category name', 'کیٹیگری کا نام'))),
-        if (image.isNotEmpty) Padding(padding: const EdgeInsets.all(8), child: Image.network(image, height: 90)),
+        if (image.isNotEmpty) Padding(padding: const EdgeInsets.all(8), child: catalogImage(image, height: 90)),
         OutlinedButton.icon(onPressed: () async { try { final u = await uploadOne(ImageSource.gallery, 'categories'); if (u != null) setD(() => image = u); } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Upload failed: $e'))); } }, icon: const Icon(Icons.image), label: Text(tr('Choose category picture', 'کیٹیگری کی تصویر منتخب کریں'))),
       ]),
       actions: [
@@ -984,7 +984,7 @@ class _AdminCatalogTabState extends State<AdminCatalogTab> {
         if (names.isNotEmpty) DropdownButtonFormField<String>(value: names.contains(category) ? category : names.first, decoration: InputDecoration(labelText: tr('Category', 'کیٹیگری')), items: names.map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(), onChanged: (v) => setD(() => category = v ?? category)),
         TextField(controller: description, maxLines: 2, decoration: InputDecoration(labelText: tr('Description', 'تفصیل'))),
         SwitchListTile(value: available, title: Text(tr('Available / in stock', 'دستیاب ہے')), onChanged: (v) => setD(() => available = v)),
-        if (images.isNotEmpty) SizedBox(height: 90, child: ListView(scrollDirection: Axis.horizontal, children: images.map((u) => Padding(padding: const EdgeInsets.all(4), child: Stack(children: [Image.network(u, height: 80, width: 80, fit: BoxFit.cover), Positioned(right: 0, child: IconButton(onPressed: () => setD(() => images.remove(u)), icon: const Icon(Icons.cancel, color: Colors.red))) ]))).toList())),
+        if (images.isNotEmpty) SizedBox(height: 90, child: ListView(scrollDirection: Axis.horizontal, children: images.map((u) => Padding(padding: const EdgeInsets.all(4), child: Stack(children: [catalogImage(u, height: 80, width: 80, fit: BoxFit.cover), Positioned(right: 0, child: IconButton(onPressed: () => setD(() => images.remove(u)), icon: const Icon(Icons.cancel, color: Colors.red))) ]))).toList())),
         OutlinedButton.icon(onPressed: () async { try { final v = await uploadMany(images); setD(() => images = v); } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Upload failed: $e'))); } }, icon: const Icon(Icons.add_photo_alternate), label: Text(tr('Add multiple pictures', 'متعدد تصاویر شامل کریں'))),
       ]))),
       actions: [
@@ -1025,7 +1025,7 @@ class _AdminCatalogTabState extends State<AdminCatalogTab> {
       return Column(children: docs.map((doc) {
         final x = doc.data(); final img = (x['imageUrl'] ?? '').toString();
         return Card(color: cardColor, child: ListTile(
-          leading: img.isEmpty ? const CircleAvatar(child: Icon(Icons.inventory_2)) : CircleAvatar(backgroundImage: NetworkImage(img)),
+          leading: img.isEmpty ? const CircleAvatar(child: Icon(Icons.inventory_2)) : CircleAvatar(backgroundImage: catalogImageProvider(img)),
           title: Text(x['name']?.toString() ?? ''),
           subtitle: Text('Rs. ${x['price'] ?? 0} • ${x['category'] ?? ''} • ${(x['available'] ?? true) ? tr('Available', 'دستیاب') : tr('Out of stock', 'اسٹاک ختم')}'),
           trailing: Wrap(children: [
@@ -1647,7 +1647,7 @@ class HomePage extends StatelessWidget {
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        Image.network(
+                        catalogImage(
                           quettaBannerPhoto,
                           fit: BoxFit.cover,
                           errorBuilder: (_, __, ___) => Container(
@@ -1825,7 +1825,7 @@ class HomePage extends StatelessWidget {
                                       Expanded(
                                         child: SizedBox(
                                           width: double.infinity,
-                                          child: Image.network(
+                                          child: catalogImage(
                                             p.imageUrl,
                                             fit: BoxFit.cover,
                                             errorBuilder: (_, __, ___) =>
@@ -1946,7 +1946,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
           Container(
             height: 310,
             color: Colors.white,
-            child: Image.network(
+            child: catalogImage(
               p.imageUrl,
               fit: BoxFit.contain,
               errorBuilder: (_, __, ___) => const Center(
@@ -2267,7 +2267,7 @@ class CategoryPage extends StatelessWidget {
                                   child: Container(
                                     color: const Color(0xFFF8FAFF),
                                     padding: const EdgeInsets.all(8),
-                                    child: Image.network(
+                                    child: catalogImage(
                                     p.imageUrl,
                                     fit: BoxFit.contain,
                                     errorBuilder: (_, __, ___) => Container(
@@ -2399,7 +2399,7 @@ class ProductCard extends StatelessWidget {
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(12),
-            child: Image.network(
+            child: catalogImage(
               product.imageUrl,
               height: 65,
               width: 65,
