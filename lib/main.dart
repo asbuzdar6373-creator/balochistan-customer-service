@@ -45,7 +45,7 @@ Widget catalogImage(
     return Image(image: provider, height: height, width: width, fit: fit,
       errorBuilder: errorBuilder);
   }
-  return catalogImage(source, height: height, width: width, fit: fit,
+  return Image.network(source, height: height, width: width, fit: fit,
     errorBuilder: errorBuilder);
 }
 
@@ -832,13 +832,6 @@ class AdminCatalogTab extends StatefulWidget {
 
 class _AdminCatalogTabState extends State<AdminCatalogTab> {
   final db = FirebaseFirestore.instance;
-  // Use the exact bucket configured for this Firebase project.
-  // This prevents uploads from targeting a different default Storage bucket.
-  final storage = FirebaseStorage.instanceFor(
-    app: Firebase.app(),
-    bucket: 'gs://balochistan-customer-service.firebasestorage.app',
-  );
-
   @override
   void initState() {
     super.initState();
