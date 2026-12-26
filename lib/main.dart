@@ -3005,157 +3005,78 @@ class _UCPageState extends State<UCPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(tr('PUBG UC Order', 'پب جی یو سی آرڈر'))),
-        body: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            const Icon(
-              Icons.sports_esports,
-              color: primaryColor,
-              size: 65,
-            ),
-            const SizedBox(height: 15),
-            Text(
-              tr('PUBG UC Top Up', 'پب جی یو سی ٹاپ اپ'),
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 23,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 20),
-            TextField(
-              controller: playerId,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                labelText: tr('PUBG Player ID', 'پب جی پلیئر آئی ڈی'),
-                prefixIcon: const Icon(Icons.numbers),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: playerName,
-              decoration: InputDecoration(
-                labelText: tr('Player Name', 'پلیئر کا نام'),
-                prefixIcon: const Icon(Icons.person),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: phone,
-              keyboardType: TextInputType.phone,
-              decoration: InputDecoration(
-                labelText: tr('Mobile Number', 'موبائل نمبر'),
-                prefixIcon: const Icon(Icons.phone),
-              ),
-            ),
-            const SizedBox(height: 18),
-            Text(
-              tr('Select UC Package', 'یو سی پیکج منتخب کریں'),
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-              stream: FirebaseFirestore.instance
-                  .collection('settings')
-                  .doc('pubg_uc_prices')
-                  .snapshots(),
-              builder: (context, priceSnapshot) {
-                final saved = priceSnapshot.data?.data()?['prices'];
-                final prices = saved is Map ? Map<String, dynamic>.from(saved) : <String, dynamic>{};
-                double priceFor(String package) =>
-                    (prices[package] as num?)?.toDouble() ?? (defaultUCPrices[package] ?? 0);
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    DropdownButtonFormField<String>(
-                      value: selectedPackage,
-                      decoration: const InputDecoration(
-                        prefixIcon: Icon(Icons.shopping_bag),
-                      ),
-                      items: packages.map((p) => DropdownMenuItem(
-                        value: p,
-                        child: Text('$p  •  Rs. ${priceFor(p).toStringAsFixed(0)}'),
-                      )).toList(),
-                      onChanged: (v) {
-                        if (v != null) setState(() => selectedPackage = v);
-                      },
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      '${tr('Package price', 'پیکج کی قیمت')}: Rs. ${priceFor(selectedPackage).toStringAsFixed(0)}',
-                      style: const TextStyle(
-                        color: primaryColor,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
-            const SizedBox(height: 20),
-            Text(
-              tr(
-                'Attach Payment / Order Picture',
-                'ادائیگی / آرڈر کی تصویر لگائیں',
-              ),
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 10),
-            GestureDetector(
-              onTap: showImageOptions,
-              child: Container(
-                height: 160,
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: cardColor,
-                  borderRadius: BorderRadius.circular(15),
-                  border: Border.all(color: primaryColor),
-                ),
-                child: selectedImage == null
-                    ? Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(
-                            Icons.add_a_photo,
-                            color: primaryColor,
-                            size: 40,
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            tr(
-                              'Choose Camera or Gallery',
-                              'کیمرہ یا گیلری منتخب کریں',
-                            ),
-                          ),
-                        ],
-                      )
-                    : ClipRRect(
-                        borderRadius: BorderRadius.circular(15),
-                        child: Image.file(
-                          selectedImage!,
-                          fit: BoxFit.contain,
-                        ),
-                      ),
-              ),
-            ),
-            const SizedBox(height: 25),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: submitting ? null : submitUCOrder,
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: submitting
-                      ? const CircularProgressIndicator()
-                      : Text(tr('Submit UC Order', 'یو سی آرڈر جمع کریں')),
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
+    appBar: AppBar(title: Text(tr('PUBG UC Top Up', 'پب جی یو سی ٹاپ اپ')), actions: const [LanguageButton(), SizedBox(width: 8)]),
+    body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance.collection('settings').doc('pubg_uc_prices').snapshots(),
+      builder: (context, priceSnapshot) {
+        final saved = priceSnapshot.data?.data()?['prices'];
+        final prices = saved is Map ? Map<String, dynamic>.from(saved) : <String, dynamic>{};
+        double priceFor(String p) => (prices[p] as num?)?.toDouble() ?? (defaultUCPrices[p] ?? 0);
+        return ListView(padding: const EdgeInsets.fromLTRB(14, 12, 14, 24), children: [
+          Container(height: 145, padding: const EdgeInsets.all(18), decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            gradient: const LinearGradient(colors: [Color(0xFF062C72), Color(0xFF0878E8), Color(0xFF20B9F2)])),
+            child: Row(children: [
+              const Icon(Icons.sports_esports, color: Colors.white, size: 62),
+              const SizedBox(width: 14),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+                const Text('PUBG MOBILE', style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900)),
+                const Text('UC TOP UP', style: TextStyle(color: Color(0xFFFFD54F), fontSize: 27, fontWeight: FontWeight.w900)),
+                Text(tr('Fast • Safe • Easy', 'تیز • محفوظ • آسان'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+              ])),
+            ]),
+          ),
+          const SizedBox(height: 17),
+          Container(padding: const EdgeInsets.all(13), decoration: BoxDecoration(color: const Color(0xFFDCEBFF), borderRadius: BorderRadius.circular(12)),
+            child: Row(children: [const Icon(Icons.workspace_premium, color: primaryColor, size: 26), const SizedBox(width: 9),
+              Text(tr('Select UC Package', 'یو سی پیکج منتخب کریں'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF12336B)))])),
+          const SizedBox(height: 10),
+          GridView.builder(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: packages.length,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 1.48),
+            itemBuilder: (context, index) {
+              final p = packages[index], chosen = selectedPackage == packages[index];
+              return InkWell(borderRadius: BorderRadius.circular(15), onTap: () => setState(() => selectedPackage = p),
+                child: Container(padding: const EdgeInsets.all(10), decoration: BoxDecoration(
+                  color: chosen ? const Color(0xFFE8F2FF) : Colors.white, borderRadius: BorderRadius.circular(15),
+                  border: Border.all(color: chosen ? primaryColor : const Color(0xFFB8D3FA), width: chosen ? 2 : 1)),
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    const Icon(Icons.monetization_on, color: Color(0xFFD99B19), size: 30), const SizedBox(height: 3),
+                    Text(p, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: chosen ? primaryColor : const Color(0xFF173B75))),
+                    const SizedBox(height: 5),
+                    Container(width: double.infinity, padding: const EdgeInsets.symmetric(vertical: 6), decoration: BoxDecoration(color: primaryColor, borderRadius: BorderRadius.circular(9)),
+                      child: Text('Rs. ${priceFor(p).toStringAsFixed(0)}', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15))),
+                  ])));
+            }),
+          const SizedBox(height: 18),
+          Container(padding: const EdgeInsets.all(13), decoration: const BoxDecoration(color: Color(0xFFDCEBFF), borderRadius: BorderRadius.vertical(top: Radius.circular(14))),
+            child: Row(children: [const Icon(Icons.edit_note, color: primaryColor, size: 27), const SizedBox(width: 8),
+              Text(tr('Enter Details', 'تفصیلات درج کریں'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF12336B)))])),
+          Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFB8D3FA)), borderRadius: const BorderRadius.vertical(bottom: Radius.circular(14))),
+            child: Column(children: [
+              TextField(controller: playerId, keyboardType: TextInputType.number, decoration: InputDecoration(prefixIcon: const Icon(Icons.person, color: primaryColor), labelText: tr('Player ID', 'پلیئر آئی ڈی'))),
+              const SizedBox(height: 10),
+              TextField(controller: playerName, decoration: InputDecoration(prefixIcon: const Icon(Icons.badge_outlined, color: primaryColor), labelText: tr('Player Name', 'پلیئر کا نام'))),
+              const SizedBox(height: 10),
+              TextField(controller: phone, keyboardType: TextInputType.phone, decoration: InputDecoration(prefixIcon: const Icon(Icons.phone, color: primaryColor), labelText: tr('Mobile Number', 'موبائل نمبر'))),
+              const SizedBox(height: 10),
+              InkWell(onTap: showImageOptions, borderRadius: BorderRadius.circular(12),
+                child: Container(width: double.infinity, height: 105, decoration: BoxDecoration(color: const Color(0xFFF4F8FF), border: Border.all(color: const Color(0xFF8BB8F5)), borderRadius: BorderRadius.circular(12)),
+                  child: selectedImage == null
+                    ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [const Icon(Icons.add_photo_alternate_outlined, color: primaryColor, size: 31), const SizedBox(height: 5), Text(tr('Upload Payment Screenshot', 'ادائیگی کا اسکرین شاٹ اپ لوڈ کریں'), style: const TextStyle(fontWeight: FontWeight.w600))])
+                    : ClipRRect(borderRadius: BorderRadius.circular(11), child: Image.file(selectedImage!, fit: BoxFit.contain)))),
+            ])),
+          const SizedBox(height: 14),
+          SizedBox(height: 56, width: double.infinity, child: ElevatedButton.icon(
+            onPressed: submitting ? null : submitUCOrder,
+            icon: submitting ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.send_rounded),
+            label: Text(submitting ? tr('Submitting...', 'جمع ہو رہا ہے...') : tr('Submit Order', 'آرڈر جمع کریں'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0866D8), foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28))))),
+          const SizedBox(height: 8),
+          Center(child: Text(tr('Your Mobile Partner in Balochistan', 'بلوچستان میں آپ کا موبائل پارٹنر'), style: const TextStyle(color: mutedColor, fontSize: 12))),
+        ]);
+      },
+    ),
+  );
 }
 
 // ORDERS PAGE
