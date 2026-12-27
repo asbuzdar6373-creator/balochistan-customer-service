@@ -3041,31 +3041,35 @@ class _UCPageState extends State<UCPage> {
                   border: Border.all(color: chosen ? primaryColor : const Color(0xFFB8D3FA), width: chosen ? 2 : 1)),
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                     Container(
-                      width: 48,
-                      height: 34,
+                      width: 104,
+                      height: 48,
+                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
-                          colors: [Color(0xFFFFE08A), Color(0xFFD99B19), Color(0xFF9B6500)],
+                          colors: [Color(0xFF071C45), Color(0xFF174FA8), Color(0xFF071C45)],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFF8A5A00), width: 1.2),
+                        borderRadius: BorderRadius.circular(9),
+                        border: Border.all(color: const Color(0xFFFFC928), width: 2),
                         boxShadow: const [
-                          BoxShadow(color: Color(0x332B2100), blurRadius: 3, offset: Offset(0, 2)),
+                          BoxShadow(color: Color(0x55332200), blurRadius: 5, offset: Offset(0, 2)),
                         ],
                       ),
-                      child: const Center(
-                        child: Text(
-                          'UC',
-                          style: TextStyle(
-                            color: Color(0xFF332000),
-                            fontSize: 19,
-                            fontWeight: FontWeight.w900,
-                            fontStyle: FontStyle.italic,
-                            letterSpacing: 0.5,
-                          ),
-                        ),
+                      child: const Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text('PUBG', style: TextStyle(
+                            color: Color(0xFFFFD84D), fontSize: 16,
+                            fontWeight: FontWeight.w900, height: 1,
+                            letterSpacing: 1.1,
+                          )),
+                          Text('PUBG UC', style: TextStyle(
+                            color: Colors.white, fontSize: 11,
+                            fontWeight: FontWeight.w900, height: 1.15,
+                            letterSpacing: 0.4,
+                          )),
+                        ],
                       ),
                     ),
                     const SizedBox(height: 3),
