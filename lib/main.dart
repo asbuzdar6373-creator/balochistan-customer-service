@@ -1095,7 +1095,9 @@ class AdminRecordsTab extends StatelessWidget {
                             }
                           }
                         },
-                        itemBuilder: (_) => ['Pending', 'Confirmed', 'Processing', 'Ready', 'Completed', 'Cancelled']
+                        itemBuilder: (_) => (repair
+                            ? ['Pending', 'Confirmed', 'In Progress', 'Ready for Pickup', 'Completed', 'Cancelled']
+                            : ['Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled'])
                             .map((v) => PopupMenuItem(value: v, child: Text(v))).toList(),
                         child: Chip(label: Text(status), backgroundColor: primaryColor.withOpacity(0.15)),
                       ),
@@ -3439,12 +3441,22 @@ class _TrackedFirestoreList extends StatelessWidget {
       if (docs.isEmpty) return Center(child: Text(tr('No requests found.', 'کوئی درخواست نہیں ملی۔')));
       return ListView(padding: const EdgeInsets.all(12), children: docs.map((d) {
         final data=d.data();
-        return Card(child: ListTile(
-          leading: Icon(collection == 'orders' ? Icons.shopping_bag : Icons.build, color: primaryColor),
-          title: Text(collection == 'orders' ? (data['customerName'] ?? 'Shop Order').toString() : (data['mobileModel'] ?? 'Repair Request').toString()),
-          subtitle: Text('Rs. ${data['total'] ?? data['price'] ?? '-'}'),
-          trailing: Chip(label: Text((data['status'] ?? 'Pending').toString())),
-        ));
+        final isOrder = collection == 'orders';
+        final status = (data['status'] ?? 'Pending').toString();
+        final title = isOrder ? (data['customerName'] ?? 'Shop Order').toString() : (data['mobileModel'] ?? 'Repair Request').toString();
+        final detail = isOrder
+            ? 'Rs. ${data['total'] ?? 0} • ${data['deliveryType'] ?? 'Delivery not set'}'
+            : '${data['issue'] ?? 'Repair issue not provided'} • ${data['serviceType'] ?? 'At Shop'}';
+        return Card(
+          margin: const EdgeInsets.only(bottom: 10),
+          child: ListTile(
+            isThreeLine: true,
+            leading: Icon(isOrder ? Icons.shopping_bag : Icons.build, color: primaryColor),
+            title: Text(title),
+            subtitle: Text('$detail\n${tr('Phone', 'فون')}: ${data['phone'] ?? ''}'),
+            trailing: Chip(label: Text(status)),
+          ),
+        );
       }).toList());
     },
   );
